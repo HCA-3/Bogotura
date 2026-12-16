@@ -1,8 +1,8 @@
-package com.example.bogoruta
+package com.example.bogoruta.core.platform
 
 import platform.UIKit.UIDevice
 
-class IOSPlatform: Platform {
+class IOSPlatform : Platform {
     override val name: String = UIDevice.currentDevice.systemName() + " " + UIDevice.currentDevice.systemVersion
 }
 

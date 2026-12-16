@@ -35,7 +35,7 @@ import com.example.bogoruta.domain.engine.PicoYPlacaEvaluator
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.domain.model.VehicleType
-import com.example.bogoruta.ui.FormatUtils
+import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.ui.theme.BogoColors
 
 @Composable

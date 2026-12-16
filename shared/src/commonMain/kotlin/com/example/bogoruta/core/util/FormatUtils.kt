@@ -1,4 +1,4 @@
-package com.example.bogoruta.ui
+package com.example.bogoruta.core.util
 
 import kotlin.math.abs
 import kotlin.math.roundToInt

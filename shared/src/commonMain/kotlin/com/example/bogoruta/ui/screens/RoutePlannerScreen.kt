@@ -54,7 +54,7 @@ import com.example.bogoruta.domain.model.RouteStep
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
-import com.example.bogoruta.ui.FormatUtils
+import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.ui.components.BogoIcons
 import com.example.bogoruta.ui.components.BogotaVectorMap
 import com.example.bogoruta.ui.components.MapLayerVisibility

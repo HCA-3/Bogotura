@@ -1,4 +1,4 @@
-package com.example.bogoruta
+package com.example.bogoruta.core.platform
 
 import android.os.Build
 
