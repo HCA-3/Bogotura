@@ -24,6 +24,11 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
                     mapModeName = defaults.stringForKey("bogoruta_map_mode") ?: "OSM_STREET",
                     profileName = defaults.stringForKey("bogoruta_profile") ?: "BALANCED",
                     scenarioName = defaults.stringForKey("bogoruta_scenario") ?: "PEAK_MORNING",
+                    onboardingCompleted = defaults.boolForKey("bogoruta_onboarding_completed"),
+                    fleetDepotId = defaults.stringForKey("bogoruta_fleet_depot") ?: "corferias",
+                    encodedFleetVehicles = defaults.stringForKey("bogoruta_fleet_vehicles_v3"),
+                    encodedDeliveryStops = defaults.stringForKey("bogoruta_delivery_stops_v3"),
+                    encodedIncidents = defaults.stringForKey("bogoruta_incidents_v3"),
                 )
             }
 
@@ -38,6 +43,11 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
                 defaults.setObject(settings.mapModeName, forKey = "bogoruta_map_mode")
                 defaults.setObject(settings.profileName, forKey = "bogoruta_profile")
                 defaults.setObject(settings.scenarioName, forKey = "bogoruta_scenario")
+                defaults.setBool(settings.onboardingCompleted, forKey = "bogoruta_onboarding_completed")
+                defaults.setObject(settings.fleetDepotId, forKey = "bogoruta_fleet_depot")
+                defaults.setObject(settings.encodedFleetVehicles, forKey = "bogoruta_fleet_vehicles_v3")
+                defaults.setObject(settings.encodedDeliveryStops, forKey = "bogoruta_delivery_stops_v3")
+                defaults.setObject(settings.encodedIncidents, forKey = "bogoruta_incidents_v3")
             }
 
             override fun speakNavigation(text: String) = Unit
@@ -46,6 +56,9 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
             override fun requestCurrentLocation(onResult: (GeoPoint?, String) -> Unit) {
                 onResult(null, "Selecciona tu origen manualmente en Bogotá D.C.")
             }
+
+            override fun startLiveLocationUpdates(onLocation: (GeoPoint) -> Unit) = Unit
+            override fun stopLiveLocationUpdates() = Unit
         }
     }
 }

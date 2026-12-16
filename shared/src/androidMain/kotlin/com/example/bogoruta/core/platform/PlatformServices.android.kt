@@ -6,7 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Bundle
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,15 +31,17 @@ private const val PREFS_NAME = "bogoruta_private_prefs"
 actual fun rememberPlatformServices(): BogoPlatformServices {
     val context = LocalContext.current
     var pendingLocationCallback by remember { mutableStateOf<((GeoPoint?, String) -> Unit)?>(null) }
+    var activeLocationListener by remember { mutableStateOf<LocationListener?>(null) }
 
     val ttsState = remember(context) {
         var ready = false
         lateinit var engine: TextToSpeech
         engine = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val res = engine.setLanguage(Locale("es", "CO"))
+                val esCo = Locale.Builder().setLanguage("es").setRegion("CO").build()
+                val res = engine.setLanguage(esCo)
                 if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    engine.setLanguage(Locale("es"))
+                    engine.setLanguage(Locale.Builder().setLanguage("es").build())
                 }
                 engine.setSpeechRate(1.02f)
                 ready = true
@@ -49,6 +54,11 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
         onDispose {
             ttsState.first.stop()
             ttsState.first.shutdown()
+            activeLocationListener?.let { listener ->
+                val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                runCatching { lm?.removeUpdates(listener) }
+                activeLocationListener = null
+            }
         }
     }
 
@@ -85,6 +95,11 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
                     mapModeName = prefs.getString("map_mode", "OSM_STREET") ?: "OSM_STREET",
                     profileName = prefs.getString("profile", "BALANCED") ?: "BALANCED",
                     scenarioName = prefs.getString("scenario", "PEAK_MORNING") ?: "PEAK_MORNING",
+                    onboardingCompleted = prefs.getBoolean("onboarding_completed", false),
+                    fleetDepotId = prefs.getString("fleet_depot_id", "corferias") ?: "corferias",
+                    encodedFleetVehicles = prefs.getString("fleet_vehicles_v3", null),
+                    encodedDeliveryStops = prefs.getString("delivery_stops_v3", null),
+                    encodedIncidents = prefs.getString("citizen_incidents_v3", null),
                 )
             }
 
@@ -100,6 +115,11 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
                     .putString("map_mode", settings.mapModeName)
                     .putString("profile", settings.profileName)
                     .putString("scenario", settings.scenarioName)
+                    .putBoolean("onboarding_completed", settings.onboardingCompleted)
+                    .putString("fleet_depot_id", settings.fleetDepotId)
+                    .putString("fleet_vehicles_v3", settings.encodedFleetVehicles)
+                    .putString("delivery_stops_v3", settings.encodedDeliveryStops)
+                    .putString("citizen_incidents_v3", settings.encodedIncidents)
                     .apply()
             }
 
@@ -138,6 +158,47 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
                             Manifest.permission.ACCESS_COARSE_LOCATION,
                         )
                     )
+                }
+            }
+
+            @SuppressLint("MissingPermission")
+            override fun startLiveLocationUpdates(onLocation: (GeoPoint) -> Unit) {
+                val fineOk = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val coarseOk = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (!fineOk && !coarseOk) return
+
+                val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
+                stopLiveLocationUpdates()
+
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) {
+                        val gp = GeoPoint(location.latitude, location.longitude)
+                        if (InputSanitizer.isWithinBogotaGeofence(gp)) {
+                            onLocation(gp)
+                        }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+                    override fun onProviderEnabled(provider: String) = Unit
+                    override fun onProviderDisabled(provider: String) = Unit
+                }
+
+                activeLocationListener = listener
+                listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
+                    runCatching {
+                        if (lm.isProviderEnabled(provider)) {
+                            lm.requestLocationUpdates(provider, 2500L, 10f, listener, Looper.getMainLooper())
+                        }
+                    }
+                }
+            }
+
+            override fun stopLiveLocationUpdates() {
+                val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
+                activeLocationListener?.let { listener ->
+                    runCatching { lm.removeUpdates(listener) }
+                    activeLocationListener = null
                 }
             }
         }

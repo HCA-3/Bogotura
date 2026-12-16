@@ -14,14 +14,19 @@ data class PersistedSettings(
     val mapModeName: String,
     val profileName: String,
     val scenarioName: String,
+    val onboardingCompleted: Boolean = true,
+    val fleetDepotId: String = "corferias",
+    val encodedFleetVehicles: String? = null,
+    val encodedDeliveryStops: String? = null,
+    val encodedIncidents: String? = null,
 )
 
 /**
  * Servicios nativos de plataforma multiplataforma:
- * - Persistencia local privada (SharedPreferences Android / NSUserDefaults iOS)
+ * - Persistencia local privada completa (preferencias, flotas, entregas, incidentes y onboarding)
  * - Guía por voz offline (TextToSpeech español Colombia)
  * - Compartir manifiestos y benchmarks (Android Share Sheet)
- * - Ubicación GPS del dispositivo
+ * - Ubicación GPS puntual y seguimiento GPS continuo en Modo Conducción Activa
  */
 interface BogoPlatformServices {
     fun loadSettings(): PersistedSettings?
@@ -30,6 +35,8 @@ interface BogoPlatformServices {
     fun stopSpeaking()
     fun shareText(title: String, content: String)
     fun requestCurrentLocation(onResult: (GeoPoint?, String) -> Unit)
+    fun startLiveLocationUpdates(onLocation: (GeoPoint) -> Unit)
+    fun stopLiveLocationUpdates()
 }
 
 @Composable
