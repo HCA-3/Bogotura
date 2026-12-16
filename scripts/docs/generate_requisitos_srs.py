@@ -67,7 +67,9 @@ FUNCTIONAL_REQS = [
     ("RF-19", "Observatorio Interactivo de Datos Abiertos", "Should", "El sistema deberá permitir buscar y filtrar las 128 cámaras, 30 hotspots IPAT, top localidades, 152 estaciones TM, 8 PMT, 16 Ciclovías y 20 CGT.", "OpenDataExplorerScreen.kt", "Implementado y Verificado"),
     ("RF-20", "Benchmark Experimental de Corredores Críticos", "Must", "El sistema deberá evaluar comparativamente Autopista Norte, Av. Boyacá, Av. Ciudad de Cali y Centro→El Dorado y permitir cargarlos al mapa.", "RunCorridorBenchmarkUseCase.kt / BsreEngineLabScreen.kt", "Implementado y Verificado"),
     ("RF-21", "Mapa Híbrido (OSM HTTPS + Auto-Zoom + Vectorial)", "Must", "El mapa deberá ofrecer tiles HTTPS de OpenStreetMap con auto-zoom automático a la ruta/flota y cambio en 1 toque a Vectorial Offline.", "HybridBogotaMap.android.kt / BogotaVectorMap.kt", "Implementado y Verificado"),
-    ("RF-22", "Ubicación GPS 'Mi Ubicación' y Persistencia Local", "Should", "El sistema deberá obtener la ubicación GPS del usuario dentro de Bogotá para asignar el origen más cercano y persistir preferencias locales.", "PlatformServices.android.kt / BogoRutaViewModel.kt", "Implementado y Verificado"),
+    ("RF-22", "GPS Continuo, Auto-Recálculo y Persistencia Integral", "Should", "El sistema deberá rastrear GPS continuo en conducción (auto-avance < 220 m, recálculo > 650 m) y persistir preferencias, flotas, entregas e incidentes.", "PlatformServices.android.kt / PersistenceCodec.kt", "Implementado y Verificado"),
+    ("RF-23", "Geometría Vial Real (OSRM) y Búsqueda Direcciones (Nominatim)", "Must", "Cuando haya internet, el sistema deberá trazar rutas sobre calles reales vía OSRM HTTPS y buscar direcciones exactas de Bogotá vía Nominatim HTTPS.", "BogotaStreetServices.android.kt / HybridBogotaMap.android.kt", "Implementado y Verificado"),
+    ("RF-24", "Filtro Interactivo por Vehículo en Mapa de Flota", "Should", "El usuario deberá poder alternar entre ver todas las rutas de la flota o aislar la ruta de un vehículo específico sobre el mapa híbrido.", "FleetCoordinatorScreen.kt / BogoRutaViewModel.kt", "Implementado y Verificado"),
 ]
 
 NON_FUNCTIONAL_REQS = [
@@ -88,8 +90,10 @@ UX_REQS = [
     ("RUX-02", "Ergonomía de Zona del Pulgar (Thumb Zone)", "Must", "Las acciones primarias ('Iniciar Navegación', 'Reportar', 'Siguiente', 'Finalizar', '+ Vehículo') deberán ubicarse en alcance de pulgar.", "RoutePlannerScreen.kt / FleetCoordinatorScreen.kt", "Implementado y Verificado"),
     ("RUX-03", "Áreas Táctiles Mínimas 48×48 dp", "Must", "Todos los botones de acción crítica deberán cumplir altura mínima de 48–50 dp según Material Design 3 y WCAG.", "RoutePlannerScreen.kt / FleetCoordinatorScreen.kt", "Implementado y Verificado"),
     ("RUX-04", "Glanceability (< 1,5 s en Conducción)", "Must", "El Modo Conducción Activa deberá ocultar barras distractoras y mostrar instrucciones grandes de alto contraste con escudo de velocidad.", "App.kt / RoutePlannerScreen.kt", "Implementado y Verificado"),
-    ("RUX-05", "Tema Claro y Modo Nocturno (Dark Mode)", "Must", "El usuario deberá poder alternar en un toque entre tema diurno y nocturno de alto contraste para evitar deslumbramiento.", "BogoRutaTheme.kt / App.kt", "Implementado y Verificado"),
+    ("RUX-05", "Temas Material 3 (Sistema, Claro, Oscuro y Alto Contraste)", "Must", "El usuario deberá poder elegir en Ajustes entre Sistema, Claro, Oscuro y Alto Contraste WCAG AAA con actualización instantánea en toda la UI.", "BogoRutaTheme.kt / SettingsDialog.kt", "Implementado y Verificado"),
     ("RUX-06", "Revelación Progresiva", "Should", "Las fórmulas BSRE, sliders de pesos y auditoría técnica deberán alojarse en la pestaña 'Motor' sin recargar la experiencia diaria.", "BsreEngineLabScreen.kt", "Implementado y Verificado"),
+    ("RUX-07", "Internacionalización (Sistema + 5 Idiomas Principales + TTS)", "Should", "El sistema deberá detectar el idioma del dispositivo y permitir elegir entre Español, English, Português, Français y Deutsch sincronizando la voz TTS.", "BogoStrings.kt / AppPreferences.kt / SettingsDialog.kt", "Implementado y Verificado"),
+    ("RUX-08", "Onboarding Inicial Guiado (Autores, Legal y Vehículo)", "Must", "En el primer arranque, el sistema deberá presentar autores académicos, T&C con consentimiento opt-in y configuración rápida del vehículo.", "OnboardingOverlay.kt / LegalAndAuthorsContent.kt", "Implementado y Verificado"),
 ]
 
 SECURITY_REQS = [
@@ -101,6 +105,7 @@ SECURITY_REQS = [
     ("RSEG-06", "Modo Privacidad Visual y Espacial", "Ley 1581 de 2012", "Should", "Un switch dedicado deberá ocultar el dígito de placa en pantalla (••• · •••) y difuminar coordenadas exactas a ±1.1 km.", "Implementado y Verificado"),
     ("RSEG-07", "Auditoría Runtime de Integridad Geoespacial", "Integridad de Datos", "Must", "DataIntegrityVerifier deberá auditar en ejecución geovalla WGS84, arcos sin huérfanos e invariantes ICP/riesgo, visible en UI.", "Implementado y Verificado"),
     ("RSEG-08", "Cifrado TLS 1.3 y Auth OAuth2 (Fase 2)", "OWASP MASVS-AUTH", "Could", "Cuando se integre backend remoto multiusuario en Fase 2, toda transmisión deberá usar TLS 1.3 y autenticación OAuth2/MFA.", "Planificado (Fase 2)"),
+    ("RSEG-09", "Consentimiento Inicial Opt-In Versionado y Atribución ODbL", "Ley 1581 / Google Play / ODbL", "Must", "El sistema deberá exigir aceptación expresa (casilla desmarcada por defecto) de T&C/Privacidad versionados y exhibir atribución © OpenStreetMap contributors.", "Implementado y Verificado"),
 ]
 
 DATA_REQS = [
@@ -124,7 +129,7 @@ def generate_charts():
 
     x = np.arange(len(categories))
     fig, ax = plt.subplots(figsize=(8.8, 4.1), dpi=220)
-    b1 = ax.bar(x, impl_counts, width=0.52, label="Implementado y Verificado (v2.1)", color="#0E9F6E", edgecolor="white")
+    b1 = ax.bar(x, impl_counts, width=0.52, label="Implementado y Verificado (v3.1)", color="#0E9F6E", edgecolor="white")
     b2 = ax.bar(x, plan_counts, width=0.52, bottom=impl_counts, label="Planificado (Fase 2)", color="#F5A623", edgecolor="white")
 
     for i, (im, pl) in enumerate(zip(impl_counts, plan_counts)):
@@ -173,7 +178,7 @@ def generate_charts():
     for at in autotexts:
         at.set_color("white")
         at.set_fontsize(8.5)
-    ax.set_title("Priorización MoSCoW de los 52 Requisitos Especificados (ISO/IEC/IEEE 29148)",
+    ax.set_title(f"Priorización MoSCoW de los {len(all_reqs)} Requisitos Especificados (ISO/IEC/IEEE 29148)",
                  fontsize=10.5, fontweight="bold", color="#0A1D37", pad=10)
 
     c2 = os.path.join(IMG_DIR, "fig_requisitos_moscow.png")
@@ -380,7 +385,7 @@ def build_srs():
 
     doc = docx.Document()
     doc.core_properties.title = "BogoRuta — Especificación de Requisitos de Software (SRS ISO/IEC/IEEE 29148)"
-    doc.core_properties.author = "David Castelblanco"
+    doc.core_properties.author = "David Santiago Castelblanco Artunduaga"
     doc.core_properties.subject = "Ingeniería de Requisitos — BogoRuta Bogotá D.C."
 
     for section in doc.sections:
@@ -392,7 +397,7 @@ def build_srs():
 
         hdr = section.header.paragraphs[0]
         hdr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        rh = hdr.add_run("BogoRuta SRS v2.1 · ISO/IEC/IEEE 29148:2018 & ISO/IEC 25010 · Bogotá D.C.")
+        rh = hdr.add_run("BogoRuta SRS v3.1 · ISO/IEC/IEEE 29148:2018 & ISO/IEC 25010 · Bogotá D.C.")
         rh.font.name = "Calibri"
         rh.font.size = Pt(8.0)
         rh.font.color.rgb = RGB_MUTED
@@ -473,9 +478,9 @@ def build_srs():
         [
             ("Sistema Especificado", "BogoRuta — Ruteo Inteligente Multicriterio (BSRE) y Coordinación de Flotas (CVRP) para Bogotá D.C."),
             ("Estándares de Referencia", "ISO/IEC/IEEE 29148:2018 (IEEE 830) · ISO/IEC 25010 · OWASP MASVS · WCAG 2.1 · Ley 1581 de 2012"),
-            ("Autor / Analista", "David Castelblanco"),
-            ("Total Requisitos Especificados", "52 requisitos formales (22 Funcionales · 10 No Funcionales · 6 UX · 8 Seguridad · 6 Datos/SIG)"),
-            ("Cobertura Implementada en v2.1", "51 de 52 requisitos implementados y verificados en código y pruebas (98,1% de cobertura inmediata)"),
+            ("Autor / Analista", "David Santiago Castelblanco Artunduaga · Asesora: Ing. Francy Rocío Castellanos Oviedo, M.Sc."),
+            ("Total Requisitos Especificados", "57 requisitos formales (24 Funcionales · 10 No Funcionales · 8 UX · 9 Seguridad · 6 Datos/SIG)"),
+            ("Cobertura Implementada en v3.1", "56 de 57 requisitos implementados y verificados en código y pruebas (98,2% de cobertura inmediata)"),
             ("Repositorio Verificado", "https://github.com/HCA-3/Bogotura.git (Rama main)"),
             ("Fecha de Emisión", "16 de diciembre de 2026 — Bogotá D.C., Colombia"),
         ],
@@ -522,16 +527,16 @@ def build_srs():
         [1.55, 2.75, 2.40],
     )
 
-    add_figure(doc, c1, "Figura 1. Cobertura de requisitos especificados frente al estado real de implementación en BogoRuta v1.0.")
-    add_figure(doc, c2, "Figura 2. Distribución de prioridades MoSCoW (Must / Should / Could) sobre los 52 requisitos del SRS.", width_in=5.4)
+    add_figure(doc, c1, "Figura 1. Cobertura de requisitos especificados frente al estado real de implementación en BogoRuta v3.1.")
+    add_figure(doc, c2, "Figura 2. Distribución de prioridades MoSCoW (Must / Should / Could) sobre los 57 requisitos del SRS.", width_in=5.4)
 
     # ==================================================================
-    # SECCIÓN 2: REQUISITOS FUNCIONALES (RF-01 a RF-22)
+    # SECCIÓN 2: REQUISITOS FUNCIONALES (RF-01 a RF-24)
     # ==================================================================
-    add_h1(doc, "2. Requisitos Funcionales (RF-01 a RF-22)")
+    add_h1(doc, "2. Requisitos Funcionales (RF-01 a RF-24)")
     add_body(
         doc,
-        "Los 22 requisitos funcionales cubren las cinco capacidades medulares identificadas en la investigación: "
+        "Los 24 requisitos funcionales cubren las capacidades medulares identificadas en la investigación: "
         "(a) ruteo multicriterio BSRE y simulación urbana, (b) navegación activa y reportes ciudadanos, "
         "(c) control normativo de Pico y Placa y Park & Ride, (d) coordinación de flotas multi-vehículo CVRP con capacidad de carga, "
         "y (e) analítica e investigación de datos abiertos.",
@@ -603,8 +608,8 @@ def build_srs():
     add_h1(doc, "7. Matriz de Verificación y Criterios de Aceptación")
     add_body(
         doc,
-        "Todos los requisitos implementados en BogoRuta v2.1 (51 de 52 = 98,1%) se validan mediante 6 suites automatizadas "
-        "en Gradle (:shared:testAndroidHostTest) y compilación verificada del paquete Android (:androidApp:assembleDebug).",
+        "Todos los requisitos implementados en BogoRuta v3.1 (56 de 57 = 98,2%) se validan mediante 8 suites automatizadas "
+        "en Gradle (:shared:testAndroidHostTest — 23 pruebas) y compilación verificada del APK v3.1.0 (:androidApp:assembleDebug).",
     )
     add_table(
         doc,
@@ -616,19 +621,21 @@ def build_srs():
             ("BogotaMobilityRepositoryTest.kt", "RDAT-02, RDAT-03, RDAT-04, RDAT-05, RDAT-06, RNF-03", "PASS · BUILD SUCCESSFUL"),
             ("BogoRutaViewModelTest.kt", "RF-05, RF-10, RF-15, RF-21, RUX-05, RNF-05", "PASS · BUILD SUCCESSFUL"),
             ("SecurityHardeningTest.kt", "RSEG-04, RSEG-05, RSEG-06, RSEG-07, RDAT-01, RNF-10", "PASS · BUILD SUCCESSFUL"),
-            ("Inspección AndroidManifest / R8 / APK Debug", "RSEG-01, RSEG-02, RSEG-03, RNF-04, RNF-07, RUX-01..06", "PASS · APK Generado"),
+            ("BogoRutaV3FunctionalTest.kt", "RF-22, RF-23, RF-24, RUX-08", "PASS · BUILD SUCCESSFUL"),
+            ("BogoRutaPreferencesAndLegalTest.kt", "RUX-05, RUX-07, RUX-08, RSEG-09", "PASS · BUILD SUCCESSFUL"),
+            ("Inspección AndroidManifest / R8 / APK v3.1.0", "RSEG-01, RSEG-02, RSEG-03, RNF-04, RNF-07, RUX-01..08", "PASS · APK v3.1 Generado"),
         ],
         [2.0, 3.25, 1.45],
     )
 
     add_callout(
         doc,
-        "CONCLUSIÓN DE INGENIERÍA DE REQUISITOS (v2.1)",
-        "BogoRuta v2.1 cumple el 100% de los requisitos 'Must Have' y 'Should Have' (51 de 51 = 98,1% del total SRS), "
-        "integrando ruteo multicriterio BSRE, Mapa Híbrido OpenStreetMap HTTPS + Auto-Zoom + Vectorial Offline, "
-        "Modo Conducción Activa con voz offline (es-CO), GPS 'Mi Ubicación', persistencia local, reportes ciudadanos, "
-        "coordinador de flotas CVRPTW + 2-Opt (kg + m³ + ventanas + COP + exportación) y endurecimiento OWASP MASVS + Ley 1581. "
-        "Únicamente RSEG-08 (OAuth2/MFA para futuro backend multiusuario remoto) permanece en Fase 2.",
+        "CONCLUSIÓN DE INGENIERÍA DE REQUISITOS (v3.1)",
+        "BogoRuta v3.1 cumple el 100% de los requisitos 'Must Have' y 'Should Have' (56 de 56 = 98,2% del total SRS), "
+        "integrando ruteo multicriterio BSRE, trazado callejero real (OSRM HTTPS), búsqueda de direcciones reales (Nominatim HTTPS), "
+        "Mapa Híbrido OSM + Vectorial Offline, Modo Conducción Activa con GPS continuo y voz multi-idioma (TTS), persistencia "
+        "integral (flota, pedidos, incidentes, tema, idioma y consentimiento legal), arranque obligatorio con Autores y T&C (Ley 1581 + ODbL), "
+        "4 temas Material 3 y 5 idiomas principales + Sistema. Únicamente RSEG-08 (OAuth2/MFA para futuro backend remoto) permanece en Fase 2.",
         border_hex=HEX_NAVY,
         bg_hex=HEX_BG_LIGHT,
     )
