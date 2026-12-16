@@ -36,12 +36,15 @@ Generados mediante [`scripts/etl/etl_bogota_data.py`](./scripts/etl/etl_bogota_d
 
 ---
 
-## Módulos de la Aplicación
+## Módulos de la Aplicación (v2.0)
 
-1. **Rutas:** Mapa vectorial interactivo de Bogotá (zoom, paneo, 6 capas activables), selector de origen/destino con 44 nodos y corredores críticos de la tesis, simulador horario (Pico AM/PM, Valle, Nocturno, Domingo Ciclovía), comparación BSRE vs Solo Tiempo y guía giro a giro.
-2. **Datos:** Observatorio interactivo y buscador sobre las 128 Cámaras Salvavidas, top localidades y hotspots IPAT, 152 estaciones de TransMilenio, obras PMT, Ciclovía y sensores CGT.
-3. **Vehículo:** Placa interactiva colombiana, calculadora normativa de **Pico y Placa Bogotá** (días pares/impares, exenciones Eléctrico/Híbrido/Moto, Pico y Placa Solidario) y modelo energético por tipo de vehículo.
-4. **Motor BSRE:** Formulación matemática interactiva con sliders en vivo para los pesos $w_i$ y benchmark experimental en tiempo real de los corredores críticos (**Autopista Norte**, **Av. Boyacá**, **Av. Ciudad de Cali** y **Centro → El Dorado**).
+1. **Rutas:** Mapa híbrido (**OpenStreetMap callejero real HTTPS via OSMDroid** + respaldo **Vectorial Offline** en 1 toque), 6 capas activables, favoritos de un toque, simulador horario, **Modo Conducción Activa** y **reportes ciudadanos** con recálculo BSRE.
+2. **Flota (CVRPTW):** Coordinador multi-vehículo con capacidad 2D (**peso kg + volumen m³**), **ventanas horarias** de cargue/descargue, **costos operativos en COP**, bloqueo por Pico y Placa y visualización de todas las rutas de flota en colores distintos sobre el mapa.
+3. **Datos:** Observatorio interactivo y buscador sobre las 128 Cámaras Salvavidas, top localidades y hotspots IPAT, 152 estaciones de TransMilenio, obras PMT, Ciclovía y sensores CGT.
+4. **Vehículo:** Placa interactiva colombiana, calculadora normativa de **Pico y Placa Bogotá**, **Modo Privacidad (Ley 1581)** y modelo energético por tipo de vehículo.
+5. **Motor BSRE:** Formulación matemática interactiva con sliders en vivo para los pesos $w_i$, benchmark experimental de los 4 corredores críticos y **Panel de Auditoría de Seguridad (OWASP MASVS)**.
+
+> Documentación detallada en Word y PDF disponible en [`documentacion/`](./documentacion/) y [`requisitos/`](./requisitos/).
 
 ---
 
