@@ -36,7 +36,7 @@ import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.domain.model.VehicleType
 import com.example.bogoruta.core.util.FormatUtils
-import com.example.bogoruta.ui.theme.BogoColors
+import com.example.bogoruta.presentation.theme.BogoColors
 
 @Composable
 fun VehiclePicoYPlacaScreen(

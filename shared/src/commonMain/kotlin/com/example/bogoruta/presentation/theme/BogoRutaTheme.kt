@@ -1,4 +1,4 @@
-package com.example.bogoruta.ui.theme
+package com.example.bogoruta.presentation.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography

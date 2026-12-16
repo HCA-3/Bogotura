@@ -55,10 +55,10 @@ import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.core.util.FormatUtils
-import com.example.bogoruta.ui.components.BogoIcons
-import com.example.bogoruta.ui.components.BogotaVectorMap
-import com.example.bogoruta.ui.components.MapLayerVisibility
-import com.example.bogoruta.ui.theme.BogoColors
+import com.example.bogoruta.presentation.components.BogoIcons
+import com.example.bogoruta.presentation.components.BogotaVectorMap
+import com.example.bogoruta.presentation.components.MapLayerVisibility
+import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.roundToInt
 
 private data class QuickCorridorPreset(

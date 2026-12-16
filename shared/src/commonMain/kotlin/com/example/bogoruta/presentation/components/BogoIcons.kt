@@ -1,4 +1,4 @@
-package com.example.bogoruta.ui.components
+package com.example.bogoruta.presentation.components
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor

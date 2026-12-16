@@ -1,4 +1,4 @@
-package com.example.bogoruta.ui.components
+package com.example.bogoruta.presentation.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -52,7 +52,7 @@ import com.example.bogoruta.domain.model.RoadHierarchy
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RoutingProfile
-import com.example.bogoruta.ui.theme.BogoColors
+import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.hypot
 
 data class MapLayerVisibility(

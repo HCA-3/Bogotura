@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.bogoruta.data.datasource.BogotaOpenDataCatalog
 import com.example.bogoruta.core.util.FormatUtils
-import com.example.bogoruta.ui.theme.BogoColors
+import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.roundToInt
 
 private enum class DataCategory(val label: String) {

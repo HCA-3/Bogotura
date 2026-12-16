@@ -36,7 +36,7 @@ import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.CorridorBenchmarkItem
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.core.util.FormatUtils
-import com.example.bogoruta.ui.theme.BogoColors
+import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.roundToInt
 
 @Composable
