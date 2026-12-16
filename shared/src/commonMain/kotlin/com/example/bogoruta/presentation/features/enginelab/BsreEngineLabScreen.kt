@@ -32,10 +32,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.bogoruta.core.security.SecurityAuditReport
+import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.CorridorBenchmarkItem
 import com.example.bogoruta.domain.model.RoutingProfile
-import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.roundToInt
 
@@ -45,6 +46,8 @@ fun BsreEngineLabScreen(
     useCustomWeights: Boolean,
     selectedProfile: RoutingProfile,
     benchmarks: List<CorridorBenchmarkItem>,
+    securityAudit: SecurityAuditReport?,
+    privacyMode: Boolean,
     onToggleCustomWeights: (Boolean) -> Unit,
     onWeightsChange: (BsreWeights) -> Unit,
     onResetWeights: () -> Unit,
@@ -289,7 +292,85 @@ fun BsreEngineLabScreen(
             }
         }
 
-        // 4. Créditos Académicos y Trazabilidad
+        // 4. Panel de Seguridad e Integridad de Datos (OWASP MASVS + Ley 1581)
+        if (securityAudit != null) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Auditoría de Seguridad e Integridad",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BogoColors.Navy,
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (securityAudit.allPassed) BogoColors.SafeEmeraldSoft else BogoColors.AlertCrimsonSoft,
+                            ) {
+                                Text(
+                                    text = "${securityAudit.passedCount}/${securityAudit.totalCount} OK",
+                                    color = if (securityAudit.allPassed) BogoColors.SafeEmerald else BogoColors.AlertCrimson,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (privacyMode) {
+                                "Modo Privacidad ACTIVO: dígito de placa oculto y coordenadas difuminadas."
+                            } else {
+                                "Minimización de datos activa (sin placas completas ni respaldos ADB)."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BogoColors.TextSecondary,
+                        )
+                        securityAudit.checks.forEach { check ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (check.passed) BogoColors.SafeEmeraldSoft else BogoColors.AlertCrimsonSoft)
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${check.id} · ${check.title}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = BogoColors.Navy,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        text = check.detail,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = BogoColors.TextPrimary,
+                                    )
+                                }
+                                Text(
+                                    text = if (check.passed) "✓" else "✕",
+                                    color = if (check.passed) BogoColors.SafeEmerald else BogoColors.AlertCrimson,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Créditos Académicos y Trazabilidad
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),

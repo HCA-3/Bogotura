@@ -48,5 +48,6 @@ object AppContainer {
         evaluatePicoYPlaca = evaluatePicoYPlacaUseCase,
         runCorridorBenchmark = runCorridorBenchmarkUseCase,
         getMobilityCatalog = getMobilityCatalogUseCase,
+        runSecurityAudit = runSecurityAuditUseCase,
     )
 }

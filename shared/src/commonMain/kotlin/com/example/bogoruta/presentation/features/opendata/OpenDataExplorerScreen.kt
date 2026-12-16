@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.theme.BogoColors
@@ -153,7 +154,7 @@ fun OpenDataExplorerScreen(
         item {
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = { searchQuery = InputSanitizer.sanitizeSearchQuery(it) },
                 placeholder = { Text("Filtrar por corredor, dirección o localidad...") },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),

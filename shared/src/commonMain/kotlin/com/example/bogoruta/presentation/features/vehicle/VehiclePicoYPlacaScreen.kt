@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bogoruta.core.security.PrivacyMasker
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.PicoYPlacaStatus
 import com.example.bogoruta.domain.model.TimeScenario
@@ -43,8 +44,10 @@ fun VehiclePicoYPlacaScreen(
     vehicle: VehicleProfile,
     scenario: TimeScenario,
     pypStatus: PicoYPlacaStatus,
+    privacyMode: Boolean,
     onVehicleChange: (VehicleProfile) -> Unit,
     onScenarioChange: (TimeScenario) -> Unit,
+    onPrivacyModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
 
@@ -89,7 +92,7 @@ fun VehiclePicoYPlacaScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = "BOG · 12${vehicle.plateLastDigit}",
+                            text = PrivacyMasker.formatPlateDisplay(vehicle.plateLastDigit, privacyMode),
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 2.sp,
@@ -298,6 +301,29 @@ fun VehiclePicoYPlacaScreen(
                         Switch(
                             checked = vehicle.avoidTolls,
                             onCheckedChange = { onVehicleChange(vehicle.copy(avoidTolls = it)) },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BogoColors.BorderLight)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Modo Privacidad (Ley 1581 / Habeas Data)",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BogoColors.Navy,
+                            )
+                            Text(
+                                text = "Oculta el dígito de placa en pantalla y difumina coordenadas exactas (±1.1 km).",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BogoColors.TextSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = privacyMode,
+                            onCheckedChange = onPrivacyModeChange,
                         )
                     }
                 }

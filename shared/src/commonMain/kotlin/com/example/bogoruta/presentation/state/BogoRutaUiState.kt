@@ -1,6 +1,7 @@
 package com.example.bogoruta.presentation.state
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.bogoruta.core.security.SecurityAuditReport
 import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.CorridorBenchmarkItem
 import com.example.bogoruta.domain.model.PicoYPlacaStatus
@@ -24,6 +25,7 @@ enum class BogoTab(
 
 data class BogoRutaUiState(
     val darkTheme: Boolean = false,
+    val privacyMode: Boolean = false,
     val activeTab: BogoTab = BogoTab.ROUTES,
     val originId: String = "u_catolica",
     val destinationId: String = "aeropuerto",
@@ -38,4 +40,5 @@ data class BogoRutaUiState(
     val comparisonRoute: RouteResult? = null,
     val benchmarks: List<CorridorBenchmarkItem> = emptyList(),
     val picoYPlacaStatus: PicoYPlacaStatus? = null,
+    val securityAudit: SecurityAuditReport? = null,
 )

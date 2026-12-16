@@ -30,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bogoruta.core.security.PrivacyMasker
 import com.example.bogoruta.di.AppContainer
 import com.example.bogoruta.presentation.features.enginelab.BsreEngineLabScreen
 import com.example.bogoruta.presentation.features.opendata.OpenDataExplorerScreen
@@ -53,7 +54,11 @@ fun App(
         Scaffold(
             topBar = {
                 BogoTopBar(
-                    plateDigit = uiState.vehicle.plateLastDigit,
+                    plateBadgeText = PrivacyMasker.formatTopBarBadge(
+                        lastDigit = uiState.vehicle.plateLastDigit,
+                        isRestricted = pypStatus?.isRestricted == true,
+                        privacyMode = uiState.privacyMode,
+                    ),
                     isRestricted = pypStatus?.isRestricted == true,
                     darkTheme = uiState.darkTheme,
                     onToggleTheme = { viewModel.onEvent(BogoRutaEvent.ToggleTheme) },
@@ -131,8 +136,10 @@ fun App(
                             vehicle = uiState.vehicle,
                             scenario = uiState.selectedScenario,
                             pypStatus = pypStatus,
+                            privacyMode = uiState.privacyMode,
                             onVehicleChange = { viewModel.onEvent(BogoRutaEvent.UpdateVehicle(it)) },
                             onScenarioChange = { viewModel.onEvent(BogoRutaEvent.SelectScenario(it)) },
+                            onPrivacyModeChange = { viewModel.onEvent(BogoRutaEvent.TogglePrivacyMode(it)) },
                         )
                     }
 
@@ -141,6 +148,8 @@ fun App(
                         useCustomWeights = uiState.useCustomWeights,
                         selectedProfile = uiState.selectedProfile,
                         benchmarks = uiState.benchmarks,
+                        securityAudit = uiState.securityAudit,
+                        privacyMode = uiState.privacyMode,
                         onToggleCustomWeights = { viewModel.onEvent(BogoRutaEvent.ToggleCustomWeights(it)) },
                         onWeightsChange = { viewModel.onEvent(BogoRutaEvent.UpdateWeights(it)) },
                         onResetWeights = { viewModel.onEvent(BogoRutaEvent.ResetWeights) },
@@ -156,7 +165,7 @@ fun App(
 
 @Composable
 private fun BogoTopBar(
-    plateDigit: Int,
+    plateBadgeText: String,
     isRestricted: Boolean,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
@@ -207,7 +216,7 @@ private fun BogoTopBar(
                     modifier = Modifier.clickable(onClick = onTapPicoYPlaca),
                 ) {
                     Text(
-                        text = if (isRestricted) "PyP · Placa $plateDigit" else "Libre · $plateDigit",
+                        text = plateBadgeText,
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,

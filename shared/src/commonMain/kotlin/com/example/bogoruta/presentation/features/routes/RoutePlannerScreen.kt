@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
@@ -797,7 +798,7 @@ private fun NodePickerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = it },
+                    onValueChange = { query = InputSanitizer.sanitizeSearchQuery(it) },
                     placeholder = { Text("Buscar avenida, barrio o localidad...") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

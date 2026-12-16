@@ -13,6 +13,7 @@ import com.example.bogoruta.presentation.components.MapLayerVisibility
 sealed interface BogoRutaEvent {
     data class SelectTab(val tab: BogoTab) : BogoRutaEvent
     data object ToggleTheme : BogoRutaEvent
+    data class TogglePrivacyMode(val enabled: Boolean) : BogoRutaEvent
     data class SelectOrigin(val nodeId: String) : BogoRutaEvent
     data class SelectDestination(val nodeId: String) : BogoRutaEvent
     data object SwapEndpoints : BogoRutaEvent

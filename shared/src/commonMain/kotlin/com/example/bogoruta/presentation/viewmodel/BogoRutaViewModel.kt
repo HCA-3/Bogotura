@@ -1,11 +1,13 @@
 package com.example.bogoruta.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.usecase.CalculateSmartRouteUseCase
 import com.example.bogoruta.domain.usecase.EvaluatePicoYPlacaUseCase
 import com.example.bogoruta.domain.usecase.GetMobilityCatalogUseCase
 import com.example.bogoruta.domain.usecase.RunCorridorBenchmarkUseCase
+import com.example.bogoruta.domain.usecase.RunSecurityAuditUseCase
 import com.example.bogoruta.presentation.state.BogoRutaEvent
 import com.example.bogoruta.presentation.state.BogoRutaUiState
 import com.example.bogoruta.presentation.state.BogoTab
@@ -16,20 +18,25 @@ import kotlinx.coroutines.flow.update
 
 /**
  * ViewModel multiplataforma (MVVM + Unidirectional Data Flow) para BogoRuta.
- * Orquesta los casos de uso de dominio y expone un único StateFlow inmutable a la UI.
+ * Aplica validación defensiva sobre todos los eventos entrantes y ejecuta la auditoría de seguridad.
  */
 class BogoRutaViewModel(
     private val calculateSmartRoute: CalculateSmartRouteUseCase,
     private val evaluatePicoYPlaca: EvaluatePicoYPlacaUseCase,
     private val runCorridorBenchmark: RunCorridorBenchmarkUseCase,
     getMobilityCatalog: GetMobilityCatalogUseCase,
+    runSecurityAudit: RunSecurityAuditUseCase,
 ) : ViewModel() {
 
     private val catalogSnapshot = getMobilityCatalog()
+    private val auditReport = runSecurityAudit()
 
     private val _uiState = MutableStateFlow(
         recalculate(
-            base = BogoRutaUiState(catalog = catalogSnapshot),
+            base = BogoRutaUiState(
+                catalog = catalogSnapshot,
+                securityAudit = auditReport,
+            ),
             recomputeBenchmarks = true,
         )
     )
@@ -45,11 +52,17 @@ class BogoRutaViewModel(
                 _uiState.update { it.copy(darkTheme = !it.darkTheme) }
             }
 
+            is BogoRutaEvent.TogglePrivacyMode -> {
+                _uiState.update { it.copy(privacyMode = event.enabled) }
+            }
+
             is BogoRutaEvent.SelectOrigin -> {
+                if (!isKnownNode(event.nodeId)) return
                 _uiState.update { recalculate(it.copy(originId = event.nodeId), recomputeBenchmarks = false) }
             }
 
             is BogoRutaEvent.SelectDestination -> {
+                if (!isKnownNode(event.nodeId)) return
                 _uiState.update { recalculate(it.copy(destinationId = event.nodeId), recomputeBenchmarks = false) }
             }
 
@@ -90,8 +103,11 @@ class BogoRutaViewModel(
             }
 
             is BogoRutaEvent.UpdateVehicle -> {
+                val safeVehicle = event.vehicle.copy(
+                    plateLastDigit = InputSanitizer.sanitizePlateDigit(event.vehicle.plateLastDigit),
+                )
                 _uiState.update {
-                    recalculate(it.copy(vehicle = event.vehicle), recomputeBenchmarks = true)
+                    recalculate(it.copy(vehicle = safeVehicle), recomputeBenchmarks = true)
                 }
             }
 
@@ -102,9 +118,10 @@ class BogoRutaViewModel(
             }
 
             is BogoRutaEvent.UpdateWeights -> {
+                val safeWeights = InputSanitizer.sanitizeWeights(event.weights)
                 _uiState.update {
                     recalculate(
-                        it.copy(useCustomWeights = true, customWeights = event.weights),
+                        it.copy(useCustomWeights = true, customWeights = safeWeights),
                         recomputeBenchmarks = false,
                     )
                 }
@@ -124,6 +141,7 @@ class BogoRutaViewModel(
             }
 
             is BogoRutaEvent.InspectCorridorOnMap -> {
+                if (!isKnownNode(event.originId) || !isKnownNode(event.destinationId)) return
                 _uiState.update {
                     recalculate(
                         it.copy(
@@ -136,6 +154,10 @@ class BogoRutaViewModel(
                 }
             }
         }
+    }
+
+    private fun isKnownNode(nodeId: String): Boolean {
+        return InputSanitizer.isValidNodeId(nodeId) && nodeId in catalogSnapshot.nodesById
     }
 
     private fun recalculate(
