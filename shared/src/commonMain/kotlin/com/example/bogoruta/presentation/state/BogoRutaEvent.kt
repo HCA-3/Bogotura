@@ -7,6 +7,7 @@ import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.domain.model.VehicleType
 import com.example.bogoruta.presentation.components.MapLayerVisibility
+import com.example.bogoruta.presentation.components.MapRenderMode
 
 /**
  * Eventos unidireccionales (UDF) disparados por la interfaz de usuario
@@ -28,6 +29,7 @@ sealed interface BogoRutaEvent {
     data class UpdateWeights(val weights: BsreWeights) : BogoRutaEvent
     data object ResetWeights : BogoRutaEvent
     data class UpdateMapLayers(val layers: MapLayerVisibility) : BogoRutaEvent
+    data class SelectMapMode(val mode: MapRenderMode) : BogoRutaEvent
     data class InspectCorridorOnMap(val originId: String, val destinationId: String) : BogoRutaEvent
 
     data object StartNavigation : BogoRutaEvent
@@ -39,10 +41,24 @@ sealed interface BogoRutaEvent {
     data class ReportIncident(val nodeId: String, val type: IncidentType, val note: String = "") : BogoRutaEvent
     data class DismissIncident(val incidentId: String) : BogoRutaEvent
 
-    // Coordinación de flotas multi-vehículo con capacidad (CVRP)
+    // Coordinación de flotas multi-vehículo con capacidad 2D y ventanas (CVRPTW)
     data class SelectFleetDepot(val nodeId: String) : BogoRutaEvent
-    data class AddFleetVehicle(val name: String, val plateDigit: Int, val capacityKg: Int, val type: VehicleType) : BogoRutaEvent
+    data class AddFleetVehicle(
+        val name: String,
+        val plateDigit: Int,
+        val capacityKg: Int,
+        val capacityVolumeM3: Double,
+        val hourlyCostCop: Int,
+        val type: VehicleType,
+    ) : BogoRutaEvent
     data class RemoveFleetVehicle(val vehicleId: String) : BogoRutaEvent
-    data class AddDeliveryStop(val nodeId: String, val clientName: String, val demandKg: Int) : BogoRutaEvent
+    data class AddDeliveryStop(
+        val nodeId: String,
+        val clientName: String,
+        val demandKg: Int,
+        val demandVolumeM3: Double,
+        val windowStartHour: Int,
+        val windowEndHour: Int,
+    ) : BogoRutaEvent
     data class RemoveDeliveryStop(val stopId: String) : BogoRutaEvent
 }

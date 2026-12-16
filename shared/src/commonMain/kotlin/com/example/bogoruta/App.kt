@@ -126,6 +126,7 @@ fun App(
                         activeRoute = uiState.activeRoute,
                         comparisonRoute = uiState.comparisonRoute,
                         mapLayers = uiState.mapLayers,
+                        mapMode = uiState.mapMode,
                         isNavigating = uiState.isNavigating,
                         activeNavigationStepIndex = uiState.activeNavigationStepIndex,
                         savedPlaces = uiState.savedPlaces,
@@ -136,6 +137,7 @@ fun App(
                         onProfileChange = { viewModel.onEvent(BogoRutaEvent.SelectProfile(it)) },
                         onScenarioChange = { viewModel.onEvent(BogoRutaEvent.SelectScenario(it)) },
                         onMapLayersChange = { viewModel.onEvent(BogoRutaEvent.UpdateMapLayers(it)) },
+                        onMapModeChange = { viewModel.onEvent(BogoRutaEvent.SelectMapMode(it)) },
                         onOpenEngineLab = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.ENGINE)) },
                         onStartNavigation = { viewModel.onEvent(BogoRutaEvent.StartNavigation) },
                         onNextNavigationStep = { viewModel.onEvent(BogoRutaEvent.NextNavigationStep) },
@@ -151,13 +153,18 @@ fun App(
                         stops = uiState.deliveryStops,
                         result = uiState.fleetResult,
                         scenario = uiState.selectedScenario,
+                        mapMode = uiState.mapMode,
+                        mapLayers = uiState.mapLayers,
+                        activeIncidents = uiState.activeIncidents,
+                        onMapModeChange = { viewModel.onEvent(BogoRutaEvent.SelectMapMode(it)) },
+                        onMapLayersChange = { viewModel.onEvent(BogoRutaEvent.UpdateMapLayers(it)) },
                         onSelectDepot = { viewModel.onEvent(BogoRutaEvent.SelectFleetDepot(it)) },
-                        onAddVehicle = { name, digit, cap, type ->
-                            viewModel.onEvent(BogoRutaEvent.AddFleetVehicle(name, digit, cap, type))
+                        onAddVehicle = { name, digit, cap, vol, cop, type ->
+                            viewModel.onEvent(BogoRutaEvent.AddFleetVehicle(name, digit, cap, vol, cop, type))
                         },
                         onRemoveVehicle = { viewModel.onEvent(BogoRutaEvent.RemoveFleetVehicle(it)) },
-                        onAddStop = { nid, client, kg ->
-                            viewModel.onEvent(BogoRutaEvent.AddDeliveryStop(nid, client, kg))
+                        onAddStop = { nid, client, kg, vol, ws, we ->
+                            viewModel.onEvent(BogoRutaEvent.AddDeliveryStop(nid, client, kg, vol, ws, we))
                         },
                         onRemoveStop = { viewModel.onEvent(BogoRutaEvent.RemoveDeliveryStop(it)) },
                     )

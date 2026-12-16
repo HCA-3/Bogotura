@@ -18,6 +18,7 @@ import com.example.bogoruta.domain.model.VehicleType
 import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.components.BogoIcons
 import com.example.bogoruta.presentation.components.MapLayerVisibility
+import com.example.bogoruta.presentation.components.MapRenderMode
 
 enum class BogoTab(
     val label: String,
@@ -40,18 +41,45 @@ val DEFAULT_SAVED_PLACES = listOf(
 )
 
 val DEFAULT_FLEET_VEHICLES = listOf(
-    FleetVehicle("VEH-1", "Furgón Norte EV", plateLastDigit = 2, capacityKg = 1200, vehicleType = VehicleType.ELECTRIC_CAR),
-    FleetVehicle("VEH-2", "Camión Centro-Occ.", plateLastDigit = 8, capacityKg = 2500, vehicleType = VehicleType.CARGO_TRUCK),
-    FleetVehicle("VEH-3", "Van Híbrida Express", plateLastDigit = 4, capacityKg = 900, vehicleType = VehicleType.HYBRID_CAR),
+    FleetVehicle(
+        id = "VEH-1",
+        name = "Furgón Norte EV",
+        plateLastDigit = 2,
+        capacityKg = 1200,
+        capacityVolumeM3 = 9.5,
+        vehicleType = VehicleType.ELECTRIC_CAR,
+        hourlyOperatingCostCop = 38_000,
+        routeColorArgb = 0xFF0E9F6E, // Esmeralda
+    ),
+    FleetVehicle(
+        id = "VEH-2",
+        name = "Camión Centro-Occ.",
+        plateLastDigit = 8,
+        capacityKg = 2500,
+        capacityVolumeM3 = 18.0,
+        vehicleType = VehicleType.CARGO_TRUCK,
+        hourlyOperatingCostCop = 56_000,
+        routeColorArgb = 0xFF0284C7, // Azul Troncal
+    ),
+    FleetVehicle(
+        id = "VEH-3",
+        name = "Van Híbrida Express",
+        plateLastDigit = 4,
+        capacityKg = 900,
+        capacityVolumeM3 = 7.0,
+        vehicleType = VehicleType.HYBRID_CAR,
+        hourlyOperatingCostCop = 36_000,
+        routeColorArgb = 0xFF7C3AED, // Violeta
+    ),
 )
 
 val DEFAULT_DELIVERY_STOPS = listOf(
-    DeliveryStop("ENT-1", "parque_93", "Zona Norte · Parque 93", demandKg = 450),
-    DeliveryStop("ENT-2", "unicentro", "Usaquén · Unicentro", demandKg = 520),
-    DeliveryStop("ENT-3", "aeropuerto", "Carga · El Dorado", demandKg = 850),
-    DeliveryStop("ENT-4", "banderas", "Kennedy · Banderas", demandKg = 780),
-    DeliveryStop("ENT-5", "plaza_bolivar", "Centro Histórico", demandKg = 380),
-    DeliveryStop("ENT-6", "boyaca_80", "Titán Plaza · Cl 80", demandKg = 640),
+    DeliveryStop("ENT-1", "parque_93", "Zona Norte · Parque 93", demandKg = 450, demandVolumeM3 = 3.2, windowStartHour = 7, windowEndHour = 12),
+    DeliveryStop("ENT-2", "unicentro", "Usaquén · Unicentro", demandKg = 520, demandVolumeM3 = 3.8, windowStartHour = 8, windowEndHour = 13),
+    DeliveryStop("ENT-3", "aeropuerto", "Carga · El Dorado", demandKg = 850, demandVolumeM3 = 6.2, windowStartHour = 7, windowEndHour = 12),
+    DeliveryStop("ENT-4", "banderas", "Kennedy · Banderas", demandKg = 780, demandVolumeM3 = 5.4, windowStartHour = 8, windowEndHour = 14),
+    DeliveryStop("ENT-5", "plaza_bolivar", "Centro Histórico", demandKg = 380, demandVolumeM3 = 2.6, windowStartHour = 7, windowEndHour = 11),
+    DeliveryStop("ENT-6", "boyaca_80", "Titán Plaza · Cl 80", demandKg = 640, demandVolumeM3 = 4.5, windowStartHour = 9, windowEndHour = 15),
 )
 
 data class BogoRutaUiState(
@@ -66,6 +94,7 @@ data class BogoRutaUiState(
     val useCustomWeights: Boolean = false,
     val customWeights: BsreWeights = RoutingProfile.BALANCED.weights,
     val mapLayers: MapLayerVisibility = MapLayerVisibility(),
+    val mapMode: MapRenderMode = MapRenderMode.OSM_STREET,
     val isNavigating: Boolean = false,
     val activeNavigationStepIndex: Int = 0,
     val savedPlaces: List<SavedPlace> = DEFAULT_SAVED_PLACES,

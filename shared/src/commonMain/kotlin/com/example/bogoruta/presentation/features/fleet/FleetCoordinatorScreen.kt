@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,9 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
+import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.DeliveryStop
 import com.example.bogoruta.domain.model.FleetOptimizationResult
 import com.example.bogoruta.domain.model.RoadNode
@@ -51,6 +56,9 @@ import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleRouteAssignment
 import com.example.bogoruta.domain.model.VehicleType
 import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
+import com.example.bogoruta.presentation.components.HybridBogotaMap
+import com.example.bogoruta.presentation.components.MapLayerVisibility
+import com.example.bogoruta.presentation.components.MapRenderMode
 import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.roundToInt
 
@@ -63,10 +71,15 @@ fun FleetCoordinatorScreen(
     stops: List<DeliveryStop>,
     result: FleetOptimizationResult?,
     scenario: TimeScenario,
+    mapMode: MapRenderMode,
+    mapLayers: MapLayerVisibility,
+    activeIncidents: List<CitizenIncident>,
+    onMapModeChange: (MapRenderMode) -> Unit,
+    onMapLayersChange: (MapLayerVisibility) -> Unit,
     onSelectDepot: (String) -> Unit,
-    onAddVehicle: (name: String, plateDigit: Int, capacityKg: Int, type: VehicleType) -> Unit,
+    onAddVehicle: (name: String, plateDigit: Int, capacityKg: Int, volumeM3: Double, hourlyCop: Int, type: VehicleType) -> Unit,
     onRemoveVehicle: (String) -> Unit,
-    onAddStop: (nodeId: String, clientName: String, demandKg: Int) -> Unit,
+    onAddStop: (nodeId: String, clientName: String, demandKg: Int, demandVolumeM3: Double, winStart: Int, winEnd: Int) -> Unit,
     onRemoveStop: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -80,7 +93,7 @@ fun FleetCoordinatorScreen(
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 1. Resumen Ejecutivo de Flota (CVRP + BSRE)
+        // 1. Resumen Ejecutivo CVRPTW (Peso kg + Volumen m³ + Costo Operativo COP)
         item {
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -91,24 +104,46 @@ fun FleetCoordinatorScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Coordinador de Flota Multi-Vehículo (CVRP)",
+                        text = "Flota Multi-Vehículo CVRPTW · Bogotá D.C.",
                         style = MaterialTheme.typography.titleMedium,
                         color = BogoColors.Gold,
                     )
                     Text(
-                        text = "Asignación optimizada con capacidad de almacenamiento (kg), costos BSRE y control de Pico y Placa (${scenario.shortLabel}).",
+                        text = "Capacidad dual (kg + m³), ventanas horarias de entrega, control de Pico y Placa (${scenario.shortLabel}) y costos en COP.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.85f),
                     )
                     if (result != null) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            FleetKpiTile("${result.totalLoadAssignedKg} kg", "Carga asignada", Modifier.weight(1f))
-                            FleetKpiTile("${result.fleetUtilizationPct}%", "Ocupación flota", Modifier.weight(1f))
-                            FleetKpiTile("${FormatUtils.dec1(result.totalDistanceKm)} km", "Distancia total", Modifier.weight(1f))
-                            FleetKpiTile("${result.totalDurationMin.roundToInt()} min", "Tiempo total", Modifier.weight(1f))
+                            FleetKpiTile("${result.totalLoadAssignedKg} kg", "Peso (${result.fleetUtilizationPct}%)", Modifier.weight(1f))
+                            FleetKpiTile("${FormatUtils.dec1(result.totalVolumeAssignedM3)} m³", "Vol (${result.fleetVolumeUtilizationPct}%)", Modifier.weight(1f))
+                            FleetKpiTile("${FormatUtils.dec1(result.totalDistanceKm)} km", "${result.totalDurationMin.roundToInt()} min", Modifier.weight(1f))
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = BogoColors.Gold.copy(alpha = 0.16f),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Costo Operativo Total Flota",
+                                    color = BogoColors.GoldSoft,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                                Text(
+                                    text = "$${FormatUtils.thousands(result.totalFleetCostCop)} COP",
+                                    color = BogoColors.Gold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                            }
                         }
                         if (result.unassignedStops.isNotEmpty()) {
                             Surface(
@@ -117,7 +152,7 @@ fun FleetCoordinatorScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = "Atención: ${result.unassignedStops.size} entrega(s) sin asignar por falta de capacidad disponible o Pico y Placa.",
+                                    text = "Atención: ${result.unassignedStops.size} entrega(s) sin asignar por capacidad (kg/m³), ventana horaria o Pico y Placa.",
                                     color = Color.White,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
@@ -130,7 +165,63 @@ fun FleetCoordinatorScreen(
             }
         }
 
-        // 2. Selector de Centro de Distribución (Depósito)
+        // 2. Mapa Híbrido Interactivo con TODAS las rutas de la flota en colores distintos
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                HybridBogotaMap(
+                    catalog = catalog,
+                    mapMode = mapMode,
+                    onMapModeChange = onMapModeChange,
+                    activeRoute = null,
+                    comparisonRoute = null,
+                    originId = depotId,
+                    destinationId = depotId,
+                    layers = mapLayers,
+                    onLayersChange = onMapLayersChange,
+                    onNodeTapped = {},
+                    activeIncidents = activeIncidents,
+                    fleetRoutes = result?.overlayRoutes.orEmpty(),
+                    modifier = Modifier.height(270.dp),
+                )
+                // Leyenda de colores por vehículo
+                if (!result?.overlayRoutes.isNullOrEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        result!!.overlayRoutes.forEach { fr ->
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color(fr.colorArgb).copy(alpha = 0.14f),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(9.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(fr.colorArgb)),
+                                    )
+                                    Text(
+                                        text = fr.vehicleName,
+                                        color = BogoColors.Navy,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Selector de Centro de Distribución (Depósito)
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -172,7 +263,7 @@ fun FleetCoordinatorScreen(
             }
         }
 
-        // 3. Acciones rápidas (Zona cómoda 48dp)
+        // 4. Botones ergonómicos (48dp)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -193,16 +284,16 @@ fun FleetCoordinatorScreen(
                         .weight(1f)
                         .height(48.dp),
                 ) {
-                    Text("+ Entrega (kg)", color = BogoColors.Navy, fontWeight = FontWeight.Bold)
+                    Text("+ Entrega", color = BogoColors.Navy, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
-        // 4. Rutas Asignadas por Vehículo
+        // 5. Tarjetas de Flota con Capacidad Dual (kg + m³), Horarios y Costos COP
         if (result != null) {
             item {
                 Text(
-                    text = "Flota Activa y Capacidad de Almacenamiento (${result.assignments.size} vehículos)",
+                    text = "Asignación por Vehículo (${result.assignments.size} unidades)",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -216,10 +307,10 @@ fun FleetCoordinatorScreen(
             }
         }
 
-        // 5. Listado de Pedidos / Paradas de Entrega
+        // 6. Listado de Pedidos con Ventanas Horarias y Demanda 2D
         item {
             Text(
-                text = "Pedidos Programados en Bogotá (${stops.size} paradas · ${stops.sumOf { it.demandKg }} kg)",
+                text = "Pedidos Programados (${stops.size} paradas · ${stops.sumOf { it.demandKg }} kg · ${FormatUtils.dec1(stops.sumOf { it.demandVolumeM3 })} m³)",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -247,7 +338,7 @@ fun FleetCoordinatorScreen(
                             color = BogoColors.Navy,
                         )
                         Text(
-                            text = "Nodo: $nodeName · Carga: ${stop.demandKg} kg" +
+                            text = "$nodeName · ${stop.demandKg} kg · ${FormatUtils.dec1(stop.demandVolumeM3)} m³ · Ventana ${stop.windowStartHour}:00–${stop.windowEndHour}:00" +
                                 if (isUnassigned) " · SIN ASIGNAR" else "",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isUnassigned) BogoColors.AlertCrimson else BogoColors.TextSecondary,
@@ -266,8 +357,8 @@ fun FleetCoordinatorScreen(
     if (showAddVehicleDialog) {
         AddFleetVehicleDialog(
             onDismiss = { showAddVehicleDialog = false },
-            onConfirm = { name, digit, cap, type ->
-                onAddVehicle(name, digit, cap, type)
+            onConfirm = { name, digit, capKg, volM3, hourlyCop, type ->
+                onAddVehicle(name, digit, capKg, volM3, hourlyCop, type)
                 showAddVehicleDialog = false
             },
         )
@@ -277,8 +368,8 @@ fun FleetCoordinatorScreen(
         AddDeliveryStopDialog(
             nodes = catalog.nodes,
             onDismiss = { showAddStopDialog = false },
-            onConfirm = { nodeId, client, kg ->
-                onAddStop(nodeId, client, kg)
+            onConfirm = { nodeId, client, kg, volM3, wStart, wEnd ->
+                onAddStop(nodeId, client, kg, volM3, wStart, wEnd)
                 showAddStopDialog = false
             },
         )
@@ -292,7 +383,9 @@ private fun VehicleAssignmentCard(
     onRemove: () -> Unit,
 ) {
     val v = assignment.vehicle
-    val progress = (assignment.capacityUtilizationPct / 100f).coerceIn(0f, 1f)
+    val routeColor = Color(v.routeColorArgb)
+    val kgProgress = (assignment.capacityUtilizationPct / 100f).coerceIn(0f, 1f)
+    val volProgress = (assignment.volumeUtilizationPct / 100f).coerceIn(0f, 1f)
     val badgeBg = if (assignment.isPicoYPlacaBlocked) BogoColors.AlertCrimsonSoft else BogoColors.SafeEmeraldSoft
     val badgeFg = if (assignment.isPicoYPlacaBlocked) BogoColors.AlertCrimson else BogoColors.SafeEmerald
 
@@ -310,21 +403,33 @@ private fun VehicleAssignmentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${v.name} (Placa ••${v.plateLastDigit})",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = BogoColors.Navy,
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(routeColor),
                     )
-                    Text(
-                        text = "${v.vehicleType.label} · Capacidad máx: ${v.capacityKg} kg",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.TextSecondary,
-                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "${v.name} (Placa ••${v.plateLastDigit})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = BogoColors.Navy,
+                        )
+                        Text(
+                            text = "${v.vehicleType.shortLabel} · Máx ${v.capacityKg} kg / ${FormatUtils.dec1(v.capacityVolumeM3)} m³ · $${FormatUtils.thousands(v.hourlyOperatingCostCop)}/h",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BogoColors.TextSecondary,
+                        )
+                    }
                 }
                 Surface(shape = RoundedCornerShape(8.dp), color = badgeBg) {
                     Text(
-                        text = if (assignment.isPicoYPlacaBlocked) "Bloqueado PyP" else "${assignment.capacityUtilizationPct}% carga",
+                        text = if (assignment.isPicoYPlacaBlocked) "Bloqueado PyP" else "$${FormatUtils.thousands(assignment.totalOperatingCostCop)} COP",
                         color = badgeFg,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
@@ -333,69 +438,100 @@ private fun VehicleAssignmentCard(
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(7.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = if (progress > 0.9f) BogoColors.WarningAmber else BogoColors.SafeEmerald,
-                trackColor = BogoColors.SurfaceBg,
-            )
-
-            Text(
-                text = assignment.statusNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = BogoColors.TextPrimary,
-            )
-
-            if (assignment.assignedStops.isNotEmpty()) {
-                HorizontalDivider(color = BogoColors.BorderLight)
-                val sequence = buildString {
-                    append(assignment.depotNode.shortName)
-                    assignment.assignedStops.forEach { st ->
-                        val n = catalog.nodesById[st.nodeId]?.shortName ?: st.nodeId
-                        append(" → $n (${st.demandKg} kg)")
-                    }
-                    append(" → ${assignment.depotNode.shortName}")
+            // Barras duales: Peso (kg) y Volumen (m³)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "Peso: ${assignment.totalLoadKg}/${v.capacityKg} kg (${assignment.capacityUtilizationPct}%)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BogoColors.TextPrimary,
+                    )
+                    LinearProgressIndicator(
+                        progress = { kgProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = routeColor,
+                        trackColor = BogoColors.SurfaceBg,
+                    )
                 }
-                Text(
-                    text = "Secuencia: $sequence",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = BogoColors.Navy,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Row(
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "Vol: ${FormatUtils.dec1(assignment.totalVolumeM3)}/${FormatUtils.dec1(v.capacityVolumeM3)} m³ (${assignment.volumeUtilizationPct}%)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BogoColors.TextPrimary,
+                    )
+                    LinearProgressIndicator(
+                        progress = { volProgress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = BogoColors.TransitBlue,
+                        trackColor = BogoColors.SurfaceBg,
+                    )
+                }
+            }
+
+            if (assignment.scheduledStops.isNotEmpty()) {
+                HorizontalDivider(color = BogoColors.BorderLight)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    assignment.scheduledStops.forEachIndexed { idx, sched ->
+                        val nodeName = catalog.nodesById[sched.stop.nodeId]?.shortName ?: sched.stop.nodeId
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "${idx + 1}. $nodeName (${sched.stop.demandKg} kg · ${FormatUtils.dec1(sched.stop.demandVolumeM3)} m³)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BogoColors.Navy,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "${sched.arrivalTimeFormatted} ${if (sched.withinTimeWindow) "✓" else "⚠"} (${sched.stop.windowStartHour}-${sched.stop.windowEndHour}h)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (sched.withinTimeWindow) BogoColors.SafeEmerald else BogoColors.AlertCrimson,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = BogoColors.SurfaceBg,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "${FormatUtils.dec1(assignment.totalDistanceKm)} km · ${assignment.totalDurationMin.roundToInt()} min · ${FormatUtils.dec2(assignment.totalCo2Kg)} kg CO₂",
+                        text = "Desglose COP: Energía $${FormatUtils.thousands(assignment.energyCostCop)} + Operación $${FormatUtils.thousands(assignment.timeOperatingCostCop)} · ${FormatUtils.dec1(assignment.totalDistanceKm)} km · ${assignment.totalDurationMin.roundToInt()} min",
                         style = MaterialTheme.typography.labelSmall,
                         color = BogoColors.TextSecondary,
-                    )
-                    Text(
-                        text = "Eliminar",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.AlertCrimson,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable(onClick = onRemove),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                     )
                 }
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Text(
-                        text = "Eliminar vehículo",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.AlertCrimson,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable(onClick = onRemove),
-                    )
-                }
+                Text(
+                    text = assignment.statusNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = BogoColors.TextSecondary,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Text(
+                    text = "Eliminar vehículo",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = BogoColors.AlertCrimson,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable(onClick = onRemove),
+                )
             }
         }
     }
@@ -429,16 +565,18 @@ private fun FleetKpiTile(value: String, label: String, modifier: Modifier = Modi
 @Composable
 private fun AddFleetVehicleDialog(
     onDismiss: () -> Unit,
-    onConfirm: (String, Int, Int, VehicleType) -> Unit,
+    onConfirm: (String, Int, Int, Double, Int, VehicleType) -> Unit,
 ) {
     var name by remember { mutableStateOf("Furgón Bogotá") }
     var capText by remember { mutableStateOf("1500") }
+    var volText by remember { mutableStateOf("11.0") }
+    var costText by remember { mutableStateOf("45000") }
     var digit by remember { mutableIntStateOf(6) }
     var type by remember { mutableStateOf(VehicleType.CARGO_TRUCK) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Agregar Vehículo a la Flota") },
+        title = { Text("Agregar Vehículo (kg + m³ + COP)") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -447,13 +585,29 @@ private fun AddFleetVehicleDialog(
                     label = { Text("Nombre del vehículo") },
                     singleLine = true,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = capText,
+                        onValueChange = { capText = it.filter { ch -> ch.isDigit() }.take(5) },
+                        label = { Text("Peso máx (kg)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = volText,
+                        onValueChange = { volText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
+                        label = { Text("Volumen (m³)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 OutlinedTextField(
-                    value = capText,
-                    onValueChange = { capText = it.filter { ch -> ch.isDigit() }.take(5) },
-                    label = { Text("Capacidad de almacenamiento (kg)") },
+                    value = costText,
+                    onValueChange = { costText = it.filter { ch -> ch.isDigit() }.take(6) },
+                    label = { Text("Costo horario operador/vehículo (COP/h)") },
                     singleLine = true,
                 )
-                Text("Último dígito placa: $digit", style = MaterialTheme.typography.labelMedium)
+                Text("Último dígito placa: $digit · Tipo: ${type.shortLabel}", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(0, 2, 4, 6, 8, 9).forEach { d ->
                         Surface(
@@ -469,7 +623,6 @@ private fun AddFleetVehicleDialog(
                         }
                     }
                 }
-                Text("Tipo: ${type.shortLabel}", style = MaterialTheme.typography.labelMedium)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -494,7 +647,9 @@ private fun AddFleetVehicleDialog(
         confirmButton = {
             TextButton(onClick = {
                 val cap = capText.toIntOrNull()?.coerceIn(100, 25_000) ?: 1500
-                onConfirm(name, digit, cap, type)
+                val vol = volText.toDoubleOrNull()?.coerceIn(1.0, 90.0) ?: 11.0
+                val cop = costText.toIntOrNull()?.coerceIn(15_000, 250_000) ?: 45_000
+                onConfirm(name, digit, cap, vol, cop, type)
             }) {
                 Text("Agregar")
             }
@@ -509,10 +664,13 @@ private fun AddFleetVehicleDialog(
 private fun AddDeliveryStopDialog(
     nodes: List<RoadNode>,
     onDismiss: () -> Unit,
-    onConfirm: (String, String, Int) -> Unit,
+    onConfirm: (String, String, Int, Double, Int, Int) -> Unit,
 ) {
     var selectedNodeId by remember { mutableStateOf(nodes.firstOrNull()?.id ?: "u_catolica") }
     var demandText by remember { mutableStateOf("400") }
+    var volText by remember { mutableStateOf("2.5") }
+    var winStartText by remember { mutableStateOf("8") }
+    var winEndText by remember { mutableStateOf("14") }
     var search by remember { mutableStateOf("") }
 
     val filtered = remember(search, nodes) {
@@ -522,15 +680,41 @@ private fun AddDeliveryStopDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nueva Parada de Entrega (kg)") },
+        title = { Text("Nueva Entrega (kg + m³ + Ventana)") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = demandText,
-                    onValueChange = { demandText = it.filter { ch -> ch.isDigit() }.take(5) },
-                    label = { Text("Peso de la entrega (kg)") },
-                    singleLine = true,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = demandText,
+                        onValueChange = { demandText = it.filter { ch -> ch.isDigit() }.take(5) },
+                        label = { Text("Peso (kg)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = volText,
+                        onValueChange = { volText = it.filter { ch -> ch.isDigit() || ch == '.' }.take(5) },
+                        label = { Text("Vol (m³)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = winStartText,
+                        onValueChange = { winStartText = it.filter { ch -> ch.isDigit() }.take(2) },
+                        label = { Text("Desde (h)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = winEndText,
+                        onValueChange = { winEndText = it.filter { ch -> ch.isDigit() }.take(2) },
+                        label = { Text("Hasta (h)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = InputSanitizer.sanitizeSearchQuery(it) },
@@ -538,7 +722,7 @@ private fun AddDeliveryStopDialog(
                     singleLine = true,
                 )
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 200.dp),
+                    modifier = Modifier.heightIn(max = 160.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     items(filtered, key = { it.id }) { node ->
@@ -549,7 +733,7 @@ private fun AddDeliveryStopDialog(
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(if (active) BogoColors.GoldSoft else BogoColors.SurfaceBg)
                                 .clickable { selectedNodeId = node.id }
-                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(node.shortName, style = MaterialTheme.typography.labelMedium, color = BogoColors.Navy)
@@ -563,7 +747,10 @@ private fun AddDeliveryStopDialog(
             TextButton(onClick = {
                 val node = nodes.firstOrNull { it.id == selectedNodeId }
                 val kg = demandText.toIntOrNull()?.coerceIn(10, 15_000) ?: 400
-                onConfirm(selectedNodeId, "Entrega · ${node?.shortName ?: selectedNodeId}", kg)
+                val vol = volText.toDoubleOrNull()?.coerceIn(0.1, 45.0) ?: 2.5
+                val ws = winStartText.toIntOrNull()?.coerceIn(6, 20) ?: 8
+                val we = winEndText.toIntOrNull()?.coerceIn(ws + 1, 22) ?: 14
+                onConfirm(selectedNodeId, "Entrega · ${node?.shortName ?: selectedNodeId}", kg, vol, ws, we)
             }) {
                 Text("Agregar")
             }

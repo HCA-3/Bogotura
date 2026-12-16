@@ -63,8 +63,9 @@ import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.components.BogoIcons
-import com.example.bogoruta.presentation.components.BogotaVectorMap
+import com.example.bogoruta.presentation.components.HybridBogotaMap
 import com.example.bogoruta.presentation.components.MapLayerVisibility
+import com.example.bogoruta.presentation.components.MapRenderMode
 import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.roundToInt
 
@@ -94,6 +95,7 @@ fun RoutePlannerScreen(
     activeRoute: RouteResult?,
     comparisonRoute: RouteResult?,
     mapLayers: MapLayerVisibility,
+    mapMode: MapRenderMode,
     isNavigating: Boolean,
     activeNavigationStepIndex: Int,
     savedPlaces: List<SavedPlace>,
@@ -104,6 +106,7 @@ fun RoutePlannerScreen(
     onProfileChange: (RoutingProfile) -> Unit,
     onScenarioChange: (TimeScenario) -> Unit,
     onMapLayersChange: (MapLayerVisibility) -> Unit,
+    onMapModeChange: (MapRenderMode) -> Unit,
     onOpenEngineLab: () -> Unit,
     onStartNavigation: () -> Unit,
     onNextNavigationStep: () -> Unit,
@@ -192,9 +195,11 @@ fun RoutePlannerScreen(
                 }
             }
 
-            // Mapa principal dominante
-            BogotaVectorMap(
+            // Mapa principal dominante (Híbrido OSM Real / Vectorial Offline)
+            HybridBogotaMap(
                 catalog = catalog,
+                mapMode = mapMode,
+                onMapModeChange = onMapModeChange,
                 activeRoute = activeRoute,
                 comparisonRoute = comparisonRoute,
                 originId = originId,
@@ -473,10 +478,12 @@ fun RoutePlannerScreen(
             }
         }
 
-        // 3. Mapa Vectorial Interactivo de Bogotá D.C. (Map-First)
+        // 3. Mapa Híbrido Interactivo de Bogotá D.C. (OSM Real + Vectorial Offline)
         item {
-            BogotaVectorMap(
+            HybridBogotaMap(
                 catalog = catalog,
+                mapMode = mapMode,
+                onMapModeChange = onMapModeChange,
                 activeRoute = activeRoute,
                 comparisonRoute = comparisonRoute,
                 originId = originId,
@@ -485,7 +492,7 @@ fun RoutePlannerScreen(
                 onLayersChange = onMapLayersChange,
                 onNodeTapped = { /* El mapa ya muestra el detalle del nodo tocado */ },
                 activeIncidents = activeIncidents,
-                modifier = Modifier.height(330.dp),
+                modifier = Modifier.height(335.dp),
             )
         }
 

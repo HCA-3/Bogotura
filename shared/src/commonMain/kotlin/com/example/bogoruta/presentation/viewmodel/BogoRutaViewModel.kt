@@ -170,6 +170,10 @@ class BogoRutaViewModel(
                 _uiState.update { it.copy(mapLayers = event.layers) }
             }
 
+            is BogoRutaEvent.SelectMapMode -> {
+                _uiState.update { it.copy(mapMode = event.mode) }
+            }
+
             is BogoRutaEvent.InspectCorridorOnMap -> {
                 if (!isKnownNode(event.originId) || !isKnownNode(event.destinationId)) return
                 _uiState.update {
@@ -256,12 +260,19 @@ class BogoRutaViewModel(
                 val safeName = InputSanitizer.sanitizeSearchQuery(event.name).ifBlank { "Vehículo ${++idSequence}" }
                 val safeDigit = InputSanitizer.sanitizePlateDigit(event.plateDigit)
                 val safeCap = event.capacityKg.coerceIn(100, 25_000)
+                val safeVol = if (event.capacityVolumeM3.isFinite()) event.capacityVolumeM3.coerceIn(1.0, 90.0) else 10.0
+                val safeHourly = event.hourlyCostCop.coerceIn(15_000, 250_000)
+                val palette = listOf(0xFF0E9F6E, 0xFF0284C7, 0xFF7C3AED, 0xFFD97706, 0xFFDC2626, 0xFF0D9488)
+                val nextColor = palette[_uiState.value.fleetVehicles.size % palette.size]
                 val newVeh = FleetVehicle(
                     id = "VEH-${++idSequence}",
                     name = safeName,
                     plateLastDigit = safeDigit,
                     capacityKg = safeCap,
+                    capacityVolumeM3 = safeVol,
                     vehicleType = event.type,
+                    hourlyOperatingCostCop = safeHourly,
+                    routeColorArgb = nextColor,
                 )
                 _uiState.update { state ->
                     recalculate(
@@ -288,11 +299,17 @@ class BogoRutaViewModel(
                 val safeClient = InputSanitizer.sanitizeSearchQuery(event.clientName)
                     .ifBlank { catalogSnapshot.nodesById[event.nodeId]?.shortName ?: "Entrega" }
                 val safeDemand = event.demandKg.coerceIn(10, 15_000)
+                val safeVol = if (event.demandVolumeM3.isFinite()) event.demandVolumeM3.coerceIn(0.1, 45.0) else 1.5
+                val winStart = event.windowStartHour.coerceIn(6, 20)
+                val winEnd = event.windowEndHour.coerceIn(winStart + 1, 22)
                 val newStop = DeliveryStop(
                     id = "ENT-${++idSequence}",
                     nodeId = event.nodeId,
                     clientName = safeClient,
                     demandKg = safeDemand,
+                    demandVolumeM3 = safeVol,
+                    windowStartHour = winStart,
+                    windowEndHour = winEnd,
                 )
                 _uiState.update { state ->
                     recalculate(
