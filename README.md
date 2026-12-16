@@ -2,7 +2,7 @@
 
 <img src="./docs/assets/logo_bogoruta.jpeg" alt="Logo BogoRuta" width="180" style="border-radius: 24px;" />
 
-# BogoRuta v3.0
+# BogoRuta v3.1
 
 ### Motor de Ruteo Inteligente Multicriterio (BSRE) y Coordinación de Flotas (CVRPTW + 2-Opt) para Bogotá D.C.
 
@@ -13,7 +13,7 @@
 ![Security](https://img.shields.io/badge/Security-OWASP_MASVS_%2B_Ley_1581-0A1D37)
 
 **Trabajo de Grado · Ingeniería Industrial · Universidad Católica de Colombia**  
-Autor: **David Castelblanco**
+Autor: **David Santiago Castelblanco Artunduaga** · Asesora: **Ing. Francy Rocío Castellanos Oviedo, M.Sc.**
 
 </div>
 
@@ -50,7 +50,7 @@ $$C(e, t, v) = w_t \cdot T(e, t) + w_d \cdot D(e) + w_{seg} \cdot S_{riesgo}(e, 
 
 ---
 
-## Funcionalidades Principales (v3.0)
+## Funcionalidades Principales (v3.1)
 
 | Pestaña | Capacidades Destacadas |
 | :--- | :--- |
@@ -59,7 +59,8 @@ $$C(e, t, v) = w_t \cdot T(e, t) + w_d \cdot D(e) + w_{seg} \cdot S_{riesgo}(e, 
 | **Datos** | Observatorio interactivo y buscador sobre 128 Cámaras Salvavidas, top 10 localidades y 30 hotspots IPAT, 152 estaciones TransMilenio, 8 obras PMT, 16 Ciclovías y 20 sensores CGT. |
 | **Vehículo** | Placa visual colombiana, selector de dígito `0–9`, matriz energética (Gasolina, Diésel, Híbrido, Eléctrico, Moto, Carga), Pico y Placa Solidario, **Modo Privacidad (Ley 1581)** y **persistencia local completa** (preferencias, flota personalizada, pedidos, depósito, incidentes ciudadanos y estado de bienvenida). |
 | **Motor** | Ecuación BSRE, **calibrador de pesos $w_i$ en vivo**, benchmark experimental de los 4 corredores críticos con botón **Exportar**, y **Panel de Auditoría de Seguridad (4/4 OK)**. |
-| **Bienvenida** | **Onboarding guiado de 2 pasos** en el primer arranque con logo oficial, resumen del ecosistema BSRE/Flota y configuración rápida de perfil vehicular y Modo Privacidad. |
+| **Bienvenida y Legal** | **Pantalla inicial obligatoria (2 pasos)** al arrancar por primera vez: muestra **Autores y Créditos Académicos** (Universidad Católica de Colombia), **Términos y Condiciones**, **Política de Privacidad (Ley 1581 de 2012 y Derechos ARCO)** y **Atribuciones OpenStreetMap ODbL / OSRM / Nominatim** con consentimiento expreso (*opt-in* desmarcado por defecto), seguido de configuración rápida de placa, vehículo y prioridad BSRE. |
+| **Ajustes (Temas e Idiomas)** | Panel centralizado en Material 3 accesible desde la barra superior y desde Vehículo: **4 modos de tema** (`Sistema`, `Claro`, `Oscuro`, `Alto Contraste WCAG AAA`), **idioma automático según el sistema + 5 idiomas principales** (`Español`, `English`, `Português`, `Français`, `Deutsch`) con **sincronización automática del motor de voz TTS**, privacidad, Términos y Autores. |
 
 ---
 
@@ -96,14 +97,14 @@ BogoRuta/
 └── shared/src/
     ├── commonMain/kotlin/com/example/bogoruta/
     │   ├── App.kt              # Shell Material 3 (TopBar, NavigationBar 5 pestañas, Onboarding, GPS continuo, TTS, Persistencia)
-    │   ├── core/               # network/ (OSRM + Nominatim HTTPS), platform/ (PersistenceCodec, GPS continuo, TTS, Share), security/, util/
+    │   ├── core/               # i18n/ (5 idiomas + Sistema), preferences/ (Temas + Legal), network/ (OSRM + Nominatim HTTPS), platform/, security/, util/
     │   ├── di/AppContainer.kt  # Contenedor DI multiplataforma
     │   ├── data/               # datasource/ (Catálogos ETL) + repository/ (LocalBogotaMobilityRepository)
     │   ├── domain/             # model/ (4 archivos), repository/ (Interfaz), engine/ (BSRE, PyP, CVRPTW+2Opt), usecase/ (6 casos)
-    │   └── presentation/       # state/, viewmodel/, theme/, components/ (HybridBogotaMap, OnboardingOverlay), features/ (5 pantallas)
-    ├── androidMain/            # OSMDroid + OSRM/Nominatim HTTPS, SharedPreferences, TextToSpeech es-CO, LocationListener GPS, Share Intent
-    ├── iosMain/                # MainViewController, NSUserDefaults, Mapa Vectorial, Stubs StreetServices
-    └── commonTest/             # 7 suites automatizadas (Repo, BSRE, PyP, Fleet+2Opt+GPS, ViewModel, Seguridad, Funcional v3.0)
+    │   └── presentation/       # state/, viewmodel/, theme/ (4 modos M3), components/ (HybridBogotaMap, OnboardingOverlay, SettingsDialog, LegalAndAuthors), features/ (5 pantallas)
+    ├── androidMain/            # OSMDroid + OSRM/Nominatim HTTPS, SharedPreferences, TextToSpeech multi-idioma, LocationListener GPS, Share Intent
+    ├── iosMain/                # MainViewController, NSUserDefaults, NSLocale, Mapa Vectorial, Stubs StreetServices
+    └── commonTest/             # 8 suites automatizadas (Repo, BSRE, PyP, Fleet+2Opt+GPS, ViewModel, Seguridad, Funcional v3.0, Temas/Idiomas/Legal v3.1)
 ```
 
 ---
@@ -133,7 +134,7 @@ BogoRuta/
 ## Compilación, Pruebas e Instalación en Celular Android
 
 ```bash
-# 1. Ejecutar las 7 suites de pruebas unitarias
+# 1. Ejecutar las 8 suites de pruebas unitarias
 ./gradlew :shared:testAndroidHostTest
 
 # 2. Compilar APK Debug instalable para celular Android (API 29+)
