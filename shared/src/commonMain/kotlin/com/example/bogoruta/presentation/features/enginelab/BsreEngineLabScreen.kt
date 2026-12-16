@@ -1,4 +1,4 @@
-package com.example.bogoruta.ui.screens
+package com.example.bogoruta.presentation.features.enginelab
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

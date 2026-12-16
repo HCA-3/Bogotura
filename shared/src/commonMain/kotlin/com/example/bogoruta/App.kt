@@ -28,92 +28,79 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bogoruta.domain.engine.BsreRoutingEngine
 import com.example.bogoruta.domain.engine.PicoYPlacaEvaluator
-import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
-import com.example.bogoruta.domain.model.VehicleProfile
-import com.example.bogoruta.presentation.components.BogoIcons
-import com.example.bogoruta.presentation.components.MapLayerVisibility
-import com.example.bogoruta.ui.screens.BsreEngineLabScreen
-import com.example.bogoruta.ui.screens.OpenDataExplorerScreen
-import com.example.bogoruta.ui.screens.RoutePlannerScreen
-import com.example.bogoruta.ui.screens.VehiclePicoYPlacaScreen
+import com.example.bogoruta.presentation.features.enginelab.BsreEngineLabScreen
+import com.example.bogoruta.presentation.features.opendata.OpenDataExplorerScreen
+import com.example.bogoruta.presentation.features.routes.RoutePlannerScreen
+import com.example.bogoruta.presentation.features.vehicle.VehiclePicoYPlacaScreen
+import com.example.bogoruta.presentation.state.BogoRutaUiState
+import com.example.bogoruta.presentation.state.BogoTab
 import com.example.bogoruta.presentation.theme.BogoColors
 import com.example.bogoruta.presentation.theme.BogoRutaTheme
-
-private enum class BogoTab(
-    val label: String,
-    val icon: ImageVector,
-) {
-    ROUTES("Rutas", BogoIcons.Route),
-    DATA("Datos", BogoIcons.Database),
-    VEHICLE("Vehículo", BogoIcons.Car),
-    ENGINE("Motor", BogoIcons.Engine),
-}
 
 @Composable
 @Preview
 fun App() {
-    var darkTheme by remember { mutableStateOf(false) }
-    var activeTab by remember { mutableStateOf(BogoTab.ROUTES) }
-
-    // Estado central de BogoRuta
     val engine = remember { BsreRoutingEngine() }
-    var originId by remember { mutableStateOf("u_catolica") }
-    var destinationId by remember { mutableStateOf("aeropuerto") }
-    var selectedProfile by remember { mutableStateOf(RoutingProfile.BALANCED) }
-    var selectedScenario by remember { mutableStateOf(TimeScenario.PEAK_MORNING) }
-    var vehicle by remember { mutableStateOf(VehicleProfile(plateLastDigit = 4)) }
-    var useCustomWeights by remember { mutableStateOf(false) }
-    var customWeights by remember { mutableStateOf(RoutingProfile.BALANCED.weights) }
-    var mapLayers by remember { mutableStateOf(MapLayerVisibility()) }
+    var uiState by remember { mutableStateOf(BogoRutaUiState()) }
 
-    val effectiveWeights: BsreWeights? = if (useCustomWeights) customWeights else null
-
-    val activeRoute = remember(originId, destinationId, selectedProfile, selectedScenario, vehicle, useCustomWeights, customWeights) {
+    val activeRoute = remember(
+        uiState.originId,
+        uiState.destinationId,
+        uiState.selectedProfile,
+        uiState.selectedScenario,
+        uiState.vehicle,
+        uiState.useCustomWeights,
+        uiState.customWeights,
+    ) {
         engine.calculateRoute(
-            originId = originId,
-            destinationId = destinationId,
-            profile = selectedProfile,
-            vehicle = vehicle,
-            scenario = selectedScenario,
-            customWeights = effectiveWeights,
+            originId = uiState.originId,
+            destinationId = uiState.destinationId,
+            profile = uiState.selectedProfile,
+            vehicle = uiState.vehicle,
+            scenario = uiState.selectedScenario,
+            customWeights = if (uiState.useCustomWeights) uiState.customWeights else null,
         )
     }
 
-    val comparisonRoute = remember(originId, destinationId, selectedScenario, vehicle) {
+    val comparisonRoute = remember(
+        uiState.originId,
+        uiState.destinationId,
+        uiState.selectedScenario,
+        uiState.vehicle,
+    ) {
         engine.calculateRoute(
-            originId = originId,
-            destinationId = destinationId,
+            originId = uiState.originId,
+            destinationId = uiState.destinationId,
             profile = RoutingProfile.FASTEST_CONVENTIONAL,
-            vehicle = vehicle,
-            scenario = selectedScenario,
+            vehicle = uiState.vehicle,
+            scenario = uiState.selectedScenario,
         )
     }
 
-    val benchmarks = remember(vehicle, selectedScenario) {
-        engine.evaluateThesisCorridors(vehicle, selectedScenario)
+    val benchmarks = remember(uiState.vehicle, uiState.selectedScenario) {
+        engine.evaluateThesisCorridors(uiState.vehicle, uiState.selectedScenario)
     }
 
-    val pypStatus = remember(vehicle, selectedScenario) {
-        PicoYPlacaEvaluator.evaluate(vehicle, selectedScenario)
+    val pypStatus = remember(uiState.vehicle, uiState.selectedScenario) {
+        PicoYPlacaEvaluator.evaluate(uiState.vehicle, uiState.selectedScenario)
     }
 
-    BogoRutaTheme(darkTheme = darkTheme) {
+    BogoRutaTheme(darkTheme = uiState.darkTheme) {
         Scaffold(
             topBar = {
                 BogoTopBar(
-                    plateDigit = vehicle.plateLastDigit,
+                    plateDigit = uiState.vehicle.plateLastDigit,
                     isRestricted = pypStatus.isRestricted,
-                    darkTheme = darkTheme,
-                    onToggleTheme = { darkTheme = !darkTheme },
-                    onTapPicoYPlaca = { activeTab = BogoTab.VEHICLE },
+                    darkTheme = uiState.darkTheme,
+                    onToggleTheme = { uiState = uiState.copy(darkTheme = !uiState.darkTheme) },
+                    onTapPicoYPlaca = { uiState = uiState.copy(activeTab = BogoTab.VEHICLE) },
                 )
             },
             bottomBar = {
@@ -122,10 +109,10 @@ fun App() {
                     tonalElevation = 4.dp,
                 ) {
                     BogoTab.entries.forEach { tab ->
-                        val selected = tab == activeTab
+                        val selected = tab == uiState.activeTab
                         NavigationBarItem(
                             selected = selected,
-                            onClick = { activeTab = tab },
+                            onClick = { uiState = uiState.copy(activeTab = tab) },
                             icon = {
                                 Icon(
                                     imageVector = tab.icon,
@@ -142,7 +129,7 @@ fun App() {
                             },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = BogoColors.Navy,
-                                selectedTextColor = if (darkTheme) BogoColors.Gold else BogoColors.Navy,
+                                selectedTextColor = if (uiState.darkTheme) BogoColors.Gold else BogoColors.Navy,
                                 indicatorColor = BogoColors.GoldSoft,
                                 unselectedIconColor = BogoColors.TextMuted,
                                 unselectedTextColor = BogoColors.TextMuted,
@@ -157,68 +144,83 @@ fun App() {
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                when (activeTab) {
+                when (uiState.activeTab) {
                     BogoTab.ROUTES -> RoutePlannerScreen(
-                        originId = originId,
-                        destinationId = destinationId,
-                        selectedProfile = selectedProfile,
-                        selectedScenario = selectedScenario,
-                        vehicle = vehicle,
-                        useCustomWeights = useCustomWeights,
+                        originId = uiState.originId,
+                        destinationId = uiState.destinationId,
+                        selectedProfile = uiState.selectedProfile,
+                        selectedScenario = uiState.selectedScenario,
+                        vehicle = uiState.vehicle,
+                        useCustomWeights = uiState.useCustomWeights,
                         activeRoute = activeRoute,
                         comparisonRoute = comparisonRoute,
-                        mapLayers = mapLayers,
-                        onOriginChange = { originId = it },
-                        onDestinationChange = { destinationId = it },
+                        mapLayers = uiState.mapLayers,
+                        onOriginChange = { uiState = uiState.copy(originId = it) },
+                        onDestinationChange = { uiState = uiState.copy(destinationId = it) },
                         onSwapEndpoints = {
-                            val tmp = originId
-                            originId = destinationId
-                            destinationId = tmp
+                            uiState = uiState.copy(
+                                originId = uiState.destinationId,
+                                destinationId = uiState.originId,
+                            )
                         },
                         onProfileChange = { profile ->
-                            selectedProfile = profile
-                            useCustomWeights = false
-                            customWeights = profile.weights
+                            uiState = uiState.copy(
+                                selectedProfile = profile,
+                                useCustomWeights = false,
+                                customWeights = profile.weights,
+                            )
                         },
                         onScenarioChange = { sc ->
-                            selectedScenario = sc
-                            if (sc == TimeScenario.SUNDAY_CICLOVIA) {
-                                mapLayers = mapLayers.copy(showCiclovia = true)
-                            }
+                            uiState = uiState.copy(
+                                selectedScenario = sc,
+                                mapLayers = if (sc == TimeScenario.SUNDAY_CICLOVIA) {
+                                    uiState.mapLayers.copy(showCiclovia = true)
+                                } else {
+                                    uiState.mapLayers
+                                },
+                            )
                         },
-                        onMapLayersChange = { mapLayers = it },
-                        onOpenEngineLab = { activeTab = BogoTab.ENGINE },
+                        onMapLayersChange = { uiState = uiState.copy(mapLayers = it) },
+                        onOpenEngineLab = { uiState = uiState.copy(activeTab = BogoTab.ENGINE) },
                     )
 
                     BogoTab.DATA -> OpenDataExplorerScreen()
 
                     BogoTab.VEHICLE -> VehiclePicoYPlacaScreen(
-                        vehicle = vehicle,
-                        scenario = selectedScenario,
-                        onVehicleChange = { vehicle = it },
+                        vehicle = uiState.vehicle,
+                        scenario = uiState.selectedScenario,
+                        onVehicleChange = { uiState = uiState.copy(vehicle = it) },
                         onScenarioChange = { sc ->
-                            selectedScenario = sc
-                            if (sc == TimeScenario.SUNDAY_CICLOVIA) {
-                                mapLayers = mapLayers.copy(showCiclovia = true)
-                            }
+                            uiState = uiState.copy(
+                                selectedScenario = sc,
+                                mapLayers = if (sc == TimeScenario.SUNDAY_CICLOVIA) {
+                                    uiState.mapLayers.copy(showCiclovia = true)
+                                } else {
+                                    uiState.mapLayers
+                                },
+                            )
                         },
                     )
 
                     BogoTab.ENGINE -> BsreEngineLabScreen(
-                        weights = customWeights,
-                        useCustomWeights = useCustomWeights,
-                        selectedProfile = selectedProfile,
+                        weights = uiState.customWeights,
+                        useCustomWeights = uiState.useCustomWeights,
+                        selectedProfile = uiState.selectedProfile,
                         benchmarks = benchmarks,
-                        onToggleCustomWeights = { useCustomWeights = it },
-                        onWeightsChange = { customWeights = it },
+                        onToggleCustomWeights = { uiState = uiState.copy(useCustomWeights = it) },
+                        onWeightsChange = { uiState = uiState.copy(customWeights = it) },
                         onResetWeights = {
-                            useCustomWeights = false
-                            customWeights = selectedProfile.weights
+                            uiState = uiState.copy(
+                                useCustomWeights = false,
+                                customWeights = uiState.selectedProfile.weights,
+                            )
                         },
                         onInspectCorridorOnMap = { orig, dest ->
-                            originId = orig
-                            destinationId = dest
-                            activeTab = BogoTab.ROUTES
+                            uiState = uiState.copy(
+                                originId = orig,
+                                destinationId = dest,
+                                activeTab = BogoTab.ROUTES,
+                            )
                         },
                     )
                 }

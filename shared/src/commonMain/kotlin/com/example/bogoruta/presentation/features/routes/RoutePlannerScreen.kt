@@ -1,4 +1,4 @@
-package com.example.bogoruta.ui.screens
+package com.example.bogoruta.presentation.features.routes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
