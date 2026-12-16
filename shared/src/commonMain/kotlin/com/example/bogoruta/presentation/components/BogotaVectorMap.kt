@@ -45,13 +45,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.bogoruta.data.datasource.BogotaOpenDataCatalog
-import com.example.bogoruta.data.datasource.BogotaRoadNetworkData
 import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.RoadHierarchy
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RoutingProfile
+import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.hypot
 
@@ -71,6 +70,7 @@ private const val MAX_LON = -74.010
 
 @Composable
 fun BogotaVectorMap(
+    catalog: BogotaCatalogSnapshot,
     activeRoute: RouteResult?,
     comparisonRoute: RouteResult?,
     originId: String,
@@ -84,9 +84,9 @@ fun BogotaVectorMap(
     var panOffset by remember { mutableStateOf(Offset.Zero) }
     var inspectedNode by remember { mutableStateOf<RoadNode?>(null) }
 
-    val nodes = BogotaRoadNetworkData.nodes
-    val segments = BogotaRoadNetworkData.segments
-    val nodesById = BogotaRoadNetworkData.nodesById
+    val nodes = catalog.nodes
+    val segments = catalog.segments
+    val nodesById = catalog.nodesById
 
     val activeRouteColor = when (activeRoute?.profile) {
         RoutingProfile.SAFE_DRIVING -> BogoColors.SafeEmerald
@@ -170,7 +170,7 @@ fun BogotaVectorMap(
 
             // 3. Capa Ciclovía Recreativa (16 corredores reales IDRD/IDU)
             if (layers.showCiclovia) {
-                for (corridor in BogotaOpenDataCatalog.cicloviaCorridors) {
+                for (corridor in catalog.cicloviaCorridors) {
                     if (corridor.polyline.size < 2) continue
                     val p = Path()
                     corridor.polyline.forEachIndexed { idx, gp ->
@@ -206,7 +206,7 @@ fun BogotaVectorMap(
 
             // 5. Capa Hotspots de Siniestralidad IPAT (30 clústeres reales de 199.143 accidentes)
             if (layers.showHotspots) {
-                for (hs in BogotaOpenDataCatalog.crashHotspots) {
+                for (hs in catalog.crashHotspots) {
                     val pt = projectGeo(hs.location, w, h, zoom, panOffset)
                     val radius = (7f + hs.riskScore.toFloat() * 12f) * zoom.coerceAtMost(1.8f)
                     drawCircle(
@@ -224,7 +224,7 @@ fun BogotaVectorMap(
 
             // 6. Capa Estaciones TransMilenio (152 estaciones troncales reales)
             if (layers.showTransMilenio) {
-                for (st in BogotaOpenDataCatalog.transitStations) {
+                for (st in catalog.transitStations) {
                     val pt = projectGeo(st.location, w, h, zoom, panOffset)
                     drawCircle(
                         color = BogoColors.TransitBlue.copy(alpha = 0.85f),
@@ -236,7 +236,7 @@ fun BogotaVectorMap(
 
             // 7. Capa Cámaras Salvavidas SDM (128 puntos reales)
             if (layers.showCameras) {
-                for (cam in BogotaOpenDataCatalog.speedCameras) {
+                for (cam in catalog.speedCameras) {
                     val pt = projectGeo(cam.location, w, h, zoom, panOffset)
                     val r = 3.0f * zoom.coerceAtMost(1.6f)
                     drawCircle(color = Color.White, radius = r + 1.1f, center = pt)
@@ -250,7 +250,7 @@ fun BogotaVectorMap(
 
             // 8. Capa Sensores CGT (20 estaciones de aforo)
             if (layers.showCgtSensors) {
-                for (sensor in BogotaOpenDataCatalog.trafficSensors) {
+                for (sensor in catalog.trafficSensors) {
                     val pt = projectGeo(sensor.location, w, h, zoom, panOffset)
                     drawCircle(color = BogoColors.EcoTeal, radius = 3.5f * zoom.coerceAtMost(1.6f), center = pt)
                 }
@@ -258,7 +258,7 @@ fun BogotaVectorMap(
 
             // 9. Capa Frentes de Obra PMT (Metro L1 / IDU)
             if (layers.showRoadWorks) {
-                for (pmt in BogotaOpenDataCatalog.roadWorksPmt) {
+                for (pmt in catalog.roadWorksPmt) {
                     val pt = projectGeo(pmt.location, w, h, zoom, panOffset)
                     val s = 5.5f * zoom.coerceAtMost(1.6f)
                     val diamond = Path().apply {

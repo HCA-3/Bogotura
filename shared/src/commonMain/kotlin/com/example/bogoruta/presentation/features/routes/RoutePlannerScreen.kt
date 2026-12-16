@@ -47,14 +47,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.bogoruta.data.datasource.BogotaRoadNetworkData
+import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RouteStep
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
-import com.example.bogoruta.core.util.FormatUtils
+import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.components.BogoIcons
 import com.example.bogoruta.presentation.components.BogotaVectorMap
 import com.example.bogoruta.presentation.components.MapLayerVisibility
@@ -77,6 +77,7 @@ private val QUICK_PRESETS = listOf(
 
 @Composable
 fun RoutePlannerScreen(
+    catalog: BogotaCatalogSnapshot,
     originId: String,
     destinationId: String,
     selectedProfile: RoutingProfile,
@@ -98,8 +99,8 @@ fun RoutePlannerScreen(
     var pickerMode by remember { mutableStateOf<String?>(null) } // "origin" | "destination" | null
     var showTurnByTurn by remember { mutableStateOf(true) }
 
-    val originNode = BogotaRoadNetworkData.nodesById[originId]
-    val destNode = BogotaRoadNetworkData.nodesById[destinationId]
+    val originNode = catalog.nodesById[originId]
+    val destNode = catalog.nodesById[destinationId]
 
     LazyColumn(
         modifier = modifier
@@ -240,6 +241,7 @@ fun RoutePlannerScreen(
         // 3. Mapa Vectorial Interactivo de Bogotá D.C.
         item {
             BogotaVectorMap(
+                catalog = catalog,
                 activeRoute = activeRoute,
                 comparisonRoute = comparisonRoute,
                 originId = originId,
@@ -394,6 +396,7 @@ fun RoutePlannerScreen(
     if (pickerMode != null) {
         NodePickerDialog(
             title = if (pickerMode == "origin") "Seleccionar Origen en Bogotá" else "Seleccionar Destino en Bogotá",
+            nodes = catalog.nodes,
             selectedId = if (pickerMode == "origin") originId else destinationId,
             onDismiss = { pickerMode = null },
             onSelect = { chosen ->
@@ -766,17 +769,18 @@ private fun RouteStepRow(index: Int, step: RouteStep) {
 @Composable
 private fun NodePickerDialog(
     title: String,
+    nodes: List<RoadNode>,
     selectedId: String,
     onDismiss: () -> Unit,
     onSelect: (RoadNode) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
-    val filtered = remember(query) {
+    val filtered = remember(query, nodes) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) {
-            BogotaRoadNetworkData.nodes
+            nodes
         } else {
-            BogotaRoadNetworkData.nodes.filter {
+            nodes.filter {
                 it.name.lowercase().contains(q) ||
                     it.locality.lowercase().contains(q) ||
                     it.zone.lowercase().contains(q)

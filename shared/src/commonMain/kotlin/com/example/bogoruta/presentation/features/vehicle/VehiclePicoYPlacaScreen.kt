@@ -31,22 +31,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.bogoruta.domain.engine.PicoYPlacaEvaluator
+import com.example.bogoruta.core.util.FormatUtils
+import com.example.bogoruta.domain.model.PicoYPlacaStatus
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.domain.model.VehicleType
-import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.presentation.theme.BogoColors
 
 @Composable
 fun VehiclePicoYPlacaScreen(
     vehicle: VehicleProfile,
     scenario: TimeScenario,
+    pypStatus: PicoYPlacaStatus,
     onVehicleChange: (VehicleProfile) -> Unit,
     onScenarioChange: (TimeScenario) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pypStatus = PicoYPlacaEvaluator.evaluate(vehicle, scenario)
 
     LazyColumn(
         modifier = modifier

@@ -22,85 +22,42 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bogoruta.di.AppContainer
-import com.example.bogoruta.domain.engine.PicoYPlacaEvaluator
-import com.example.bogoruta.domain.model.RoutingProfile
-import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.presentation.features.enginelab.BsreEngineLabScreen
 import com.example.bogoruta.presentation.features.opendata.OpenDataExplorerScreen
 import com.example.bogoruta.presentation.features.routes.RoutePlannerScreen
 import com.example.bogoruta.presentation.features.vehicle.VehiclePicoYPlacaScreen
-import com.example.bogoruta.presentation.state.BogoRutaUiState
+import com.example.bogoruta.presentation.state.BogoRutaEvent
 import com.example.bogoruta.presentation.state.BogoTab
 import com.example.bogoruta.presentation.theme.BogoColors
 import com.example.bogoruta.presentation.theme.BogoRutaTheme
+import com.example.bogoruta.presentation.viewmodel.BogoRutaViewModel
 
 @Composable
 @Preview
-fun App() {
-    val engine = remember { AppContainer.routingEngine }
-    var uiState by remember { mutableStateOf(BogoRutaUiState()) }
-
-    val activeRoute = remember(
-        uiState.originId,
-        uiState.destinationId,
-        uiState.selectedProfile,
-        uiState.selectedScenario,
-        uiState.vehicle,
-        uiState.useCustomWeights,
-        uiState.customWeights,
-    ) {
-        engine.calculateRoute(
-            originId = uiState.originId,
-            destinationId = uiState.destinationId,
-            profile = uiState.selectedProfile,
-            vehicle = uiState.vehicle,
-            scenario = uiState.selectedScenario,
-            customWeights = if (uiState.useCustomWeights) uiState.customWeights else null,
-        )
-    }
-
-    val comparisonRoute = remember(
-        uiState.originId,
-        uiState.destinationId,
-        uiState.selectedScenario,
-        uiState.vehicle,
-    ) {
-        engine.calculateRoute(
-            originId = uiState.originId,
-            destinationId = uiState.destinationId,
-            profile = RoutingProfile.FASTEST_CONVENTIONAL,
-            vehicle = uiState.vehicle,
-            scenario = uiState.selectedScenario,
-        )
-    }
-
-    val benchmarks = remember(uiState.vehicle, uiState.selectedScenario) {
-        engine.evaluateThesisCorridors(uiState.vehicle, uiState.selectedScenario)
-    }
-
-    val pypStatus = remember(uiState.vehicle, uiState.selectedScenario) {
-        PicoYPlacaEvaluator.evaluate(uiState.vehicle, uiState.selectedScenario)
-    }
+fun App(
+    viewModel: BogoRutaViewModel = viewModel { AppContainer.createBogoRutaViewModel() },
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pypStatus = uiState.picoYPlacaStatus
 
     BogoRutaTheme(darkTheme = uiState.darkTheme) {
         Scaffold(
             topBar = {
                 BogoTopBar(
                     plateDigit = uiState.vehicle.plateLastDigit,
-                    isRestricted = pypStatus.isRestricted,
+                    isRestricted = pypStatus?.isRestricted == true,
                     darkTheme = uiState.darkTheme,
-                    onToggleTheme = { uiState = uiState.copy(darkTheme = !uiState.darkTheme) },
-                    onTapPicoYPlaca = { uiState = uiState.copy(activeTab = BogoTab.VEHICLE) },
+                    onToggleTheme = { viewModel.onEvent(BogoRutaEvent.ToggleTheme) },
+                    onTapPicoYPlaca = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.VEHICLE)) },
                 )
             },
             bottomBar = {
@@ -112,7 +69,7 @@ fun App() {
                         val selected = tab == uiState.activeTab
                         NavigationBarItem(
                             selected = selected,
-                            onClick = { uiState = uiState.copy(activeTab = tab) },
+                            onClick = { viewModel.onEvent(BogoRutaEvent.SelectTab(tab)) },
                             icon = {
                                 Icon(
                                     imageVector = tab.icon,
@@ -146,81 +103,49 @@ fun App() {
             ) {
                 when (uiState.activeTab) {
                     BogoTab.ROUTES -> RoutePlannerScreen(
+                        catalog = uiState.catalog,
                         originId = uiState.originId,
                         destinationId = uiState.destinationId,
                         selectedProfile = uiState.selectedProfile,
                         selectedScenario = uiState.selectedScenario,
                         vehicle = uiState.vehicle,
                         useCustomWeights = uiState.useCustomWeights,
-                        activeRoute = activeRoute,
-                        comparisonRoute = comparisonRoute,
+                        activeRoute = uiState.activeRoute,
+                        comparisonRoute = uiState.comparisonRoute,
                         mapLayers = uiState.mapLayers,
-                        onOriginChange = { uiState = uiState.copy(originId = it) },
-                        onDestinationChange = { uiState = uiState.copy(destinationId = it) },
-                        onSwapEndpoints = {
-                            uiState = uiState.copy(
-                                originId = uiState.destinationId,
-                                destinationId = uiState.originId,
-                            )
-                        },
-                        onProfileChange = { profile ->
-                            uiState = uiState.copy(
-                                selectedProfile = profile,
-                                useCustomWeights = false,
-                                customWeights = profile.weights,
-                            )
-                        },
-                        onScenarioChange = { sc ->
-                            uiState = uiState.copy(
-                                selectedScenario = sc,
-                                mapLayers = if (sc == TimeScenario.SUNDAY_CICLOVIA) {
-                                    uiState.mapLayers.copy(showCiclovia = true)
-                                } else {
-                                    uiState.mapLayers
-                                },
-                            )
-                        },
-                        onMapLayersChange = { uiState = uiState.copy(mapLayers = it) },
-                        onOpenEngineLab = { uiState = uiState.copy(activeTab = BogoTab.ENGINE) },
+                        onOriginChange = { viewModel.onEvent(BogoRutaEvent.SelectOrigin(it)) },
+                        onDestinationChange = { viewModel.onEvent(BogoRutaEvent.SelectDestination(it)) },
+                        onSwapEndpoints = { viewModel.onEvent(BogoRutaEvent.SwapEndpoints) },
+                        onProfileChange = { viewModel.onEvent(BogoRutaEvent.SelectProfile(it)) },
+                        onScenarioChange = { viewModel.onEvent(BogoRutaEvent.SelectScenario(it)) },
+                        onMapLayersChange = { viewModel.onEvent(BogoRutaEvent.UpdateMapLayers(it)) },
+                        onOpenEngineLab = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.ENGINE)) },
                     )
 
-                    BogoTab.DATA -> OpenDataExplorerScreen()
-
-                    BogoTab.VEHICLE -> VehiclePicoYPlacaScreen(
-                        vehicle = uiState.vehicle,
-                        scenario = uiState.selectedScenario,
-                        onVehicleChange = { uiState = uiState.copy(vehicle = it) },
-                        onScenarioChange = { sc ->
-                            uiState = uiState.copy(
-                                selectedScenario = sc,
-                                mapLayers = if (sc == TimeScenario.SUNDAY_CICLOVIA) {
-                                    uiState.mapLayers.copy(showCiclovia = true)
-                                } else {
-                                    uiState.mapLayers
-                                },
-                            )
-                        },
+                    BogoTab.DATA -> OpenDataExplorerScreen(
+                        catalog = uiState.catalog,
                     )
+
+                    BogoTab.VEHICLE -> if (pypStatus != null) {
+                        VehiclePicoYPlacaScreen(
+                            vehicle = uiState.vehicle,
+                            scenario = uiState.selectedScenario,
+                            pypStatus = pypStatus,
+                            onVehicleChange = { viewModel.onEvent(BogoRutaEvent.UpdateVehicle(it)) },
+                            onScenarioChange = { viewModel.onEvent(BogoRutaEvent.SelectScenario(it)) },
+                        )
+                    }
 
                     BogoTab.ENGINE -> BsreEngineLabScreen(
                         weights = uiState.customWeights,
                         useCustomWeights = uiState.useCustomWeights,
                         selectedProfile = uiState.selectedProfile,
-                        benchmarks = benchmarks,
-                        onToggleCustomWeights = { uiState = uiState.copy(useCustomWeights = it) },
-                        onWeightsChange = { uiState = uiState.copy(customWeights = it) },
-                        onResetWeights = {
-                            uiState = uiState.copy(
-                                useCustomWeights = false,
-                                customWeights = uiState.selectedProfile.weights,
-                            )
-                        },
+                        benchmarks = uiState.benchmarks,
+                        onToggleCustomWeights = { viewModel.onEvent(BogoRutaEvent.ToggleCustomWeights(it)) },
+                        onWeightsChange = { viewModel.onEvent(BogoRutaEvent.UpdateWeights(it)) },
+                        onResetWeights = { viewModel.onEvent(BogoRutaEvent.ResetWeights) },
                         onInspectCorridorOnMap = { orig, dest ->
-                            uiState = uiState.copy(
-                                originId = orig,
-                                destinationId = dest,
-                                activeTab = BogoTab.ROUTES,
-                            )
+                            viewModel.onEvent(BogoRutaEvent.InspectCorridorOnMap(orig, dest))
                         },
                     )
                 }

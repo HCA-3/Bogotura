@@ -36,8 +36,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.bogoruta.data.datasource.BogotaOpenDataCatalog
 import com.example.bogoruta.core.util.FormatUtils
+import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.theme.BogoColors
 import kotlin.math.roundToInt
 
@@ -51,7 +51,10 @@ private enum class DataCategory(val label: String) {
 }
 
 @Composable
-fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
+fun OpenDataExplorerScreen(
+    catalog: BogotaCatalogSnapshot,
+    modifier: Modifier = Modifier,
+) {
     var selectedCategory by remember { mutableStateOf(DataCategory.CAMERAS) }
     var searchQuery by remember { mutableStateOf("") }
 
@@ -89,22 +92,22 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         DataKpiPill(
-                            value = FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_RECORDS),
+                            value = FormatUtils.thousands(catalog.totalIpatRecords),
                             label = "Siniestros IPAT",
                             modifier = Modifier.weight(1.2f),
                         )
                         DataKpiPill(
-                            value = "${BogotaOpenDataCatalog.speedCameras.size}",
+                            value = "${catalog.speedCameras.size}",
                             label = "Cámaras",
                             modifier = Modifier.weight(0.9f),
                         )
                         DataKpiPill(
-                            value = "${BogotaOpenDataCatalog.transitStations.size}",
+                            value = "${catalog.transitStations.size}",
                             label = "Est. TM",
                             modifier = Modifier.weight(0.9f),
                         )
                         DataKpiPill(
-                            value = "${BogotaOpenDataCatalog.TOTAL_ROUTING_VARIABLES}",
+                            value = "${catalog.totalRoutingVariables}",
                             label = "Variables",
                             modifier = Modifier.weight(0.9f),
                         )
@@ -161,7 +164,7 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
         // 4. Listado según categoría
         when (selectedCategory) {
             DataCategory.CAMERAS -> {
-                val filtered = BogotaOpenDataCatalog.speedCameras.filter {
+                val filtered = catalog.speedCameras.filter {
                     q.isEmpty() || it.address.lowercase().contains(q) || it.corridor.lowercase().contains(q)
                 }
                 item {
@@ -219,7 +222,7 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
             }
 
             DataCategory.IPAT -> {
-                val topLocs = BogotaOpenDataCatalog.localityCrashStats.take(10)
+                val topLocs = catalog.localityCrashStats.take(10)
                 val maxLocTotal = (topLocs.firstOrNull()?.totalCrashes ?: 1).toFloat()
                 item {
                     Card(
@@ -236,9 +239,9 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
                                 color = BogoColors.Navy,
                             )
                             Text(
-                                text = "Total histórico SDM: ${FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_RECORDS)} registros · " +
-                                    "${FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_INJURED)} con heridos · " +
-                                    "${FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_FATAL)} fatales.",
+                                text = "Total histórico SDM: ${FormatUtils.thousands(catalog.totalIpatRecords)} registros · " +
+                                    "${FormatUtils.thousands(catalog.totalIpatInjured)} con heridos · " +
+                                    "${FormatUtils.thousands(catalog.totalIpatFatal)} fatales.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = BogoColors.TextSecondary,
                             )
@@ -274,7 +277,7 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                val filteredHs = BogotaOpenDataCatalog.crashHotspots.filter {
+                val filteredHs = catalog.crashHotspots.filter {
                     q.isEmpty() || it.name.lowercase().contains(q) || it.locality.lowercase().contains(q)
                 }
                 item {
@@ -326,7 +329,7 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
             }
 
             DataCategory.TRANSMILENIO -> {
-                val filtered = BogotaOpenDataCatalog.transitStations.filter {
+                val filtered = catalog.transitStations.filter {
                     q.isEmpty() || it.name.lowercase().contains(q) || it.trunkLine.lowercase().contains(q) || it.address.lowercase().contains(q)
                 }
                 item {
@@ -380,7 +383,7 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
             }
 
             DataCategory.PMT -> {
-                val filtered = BogotaOpenDataCatalog.roadWorksPmt.filter {
+                val filtered = catalog.roadWorksPmt.filter {
                     q.isEmpty() || it.name.lowercase().contains(q) || it.corridor.lowercase().contains(q)
                 }
                 items(filtered, key = { it.id }) { rw ->
@@ -432,7 +435,7 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
             }
 
             DataCategory.CICLOVIA -> {
-                val filtered = BogotaOpenDataCatalog.cicloviaCorridors.filter {
+                val filtered = catalog.cicloviaCorridors.filter {
                     q.isEmpty() || it.name.lowercase().contains(q) || it.direction.lowercase().contains(q)
                 }
                 items(filtered, key = { it.id }) { cc ->
@@ -476,7 +479,7 @@ fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
             }
 
             DataCategory.CGT -> {
-                val filtered = BogotaOpenDataCatalog.trafficSensors.filter {
+                val filtered = catalog.trafficSensors.filter {
                     q.isEmpty() || it.name.lowercase().contains(q) || it.locality.lowercase().contains(q)
                 }
                 items(filtered, key = { it.siteId }) { sensor ->
