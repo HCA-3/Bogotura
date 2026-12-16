@@ -1,0 +1,51 @@
+package com.example.bogoruta.core.platform
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.example.bogoruta.domain.model.GeoPoint
+import platform.Foundation.NSUserDefaults
+
+@Composable
+actual fun rememberPlatformServices(): BogoPlatformServices {
+    return remember {
+        object : BogoPlatformServices {
+            private val defaults = NSUserDefaults.standardUserDefaults
+
+            override fun loadSettings(): PersistedSettings? {
+                if (defaults.objectForKey("bogoruta_plate_digit") == null) return null
+                return PersistedSettings(
+                    plateLastDigit = defaults.integerForKey("bogoruta_plate_digit").toInt().coerceIn(0, 9),
+                    vehicleTypeName = defaults.stringForKey("bogoruta_vehicle_type") ?: "GASOLINE_CAR",
+                    hasPicoYPlacaSolidario = defaults.boolForKey("bogoruta_pyp_solidario"),
+                    avoidTolls = defaults.boolForKey("bogoruta_avoid_tolls"),
+                    darkTheme = defaults.boolForKey("bogoruta_dark_theme"),
+                    privacyMode = defaults.boolForKey("bogoruta_privacy_mode"),
+                    voiceEnabled = defaults.boolForKey("bogoruta_voice_enabled"),
+                    mapModeName = defaults.stringForKey("bogoruta_map_mode") ?: "OSM_STREET",
+                    profileName = defaults.stringForKey("bogoruta_profile") ?: "BALANCED",
+                    scenarioName = defaults.stringForKey("bogoruta_scenario") ?: "PEAK_MORNING",
+                )
+            }
+
+            override fun saveSettings(settings: PersistedSettings) {
+                defaults.setInteger(settings.plateLastDigit.toLong(), forKey = "bogoruta_plate_digit")
+                defaults.setObject(settings.vehicleTypeName, forKey = "bogoruta_vehicle_type")
+                defaults.setBool(settings.hasPicoYPlacaSolidario, forKey = "bogoruta_pyp_solidario")
+                defaults.setBool(settings.avoidTolls, forKey = "bogoruta_avoid_tolls")
+                defaults.setBool(settings.darkTheme, forKey = "bogoruta_dark_theme")
+                defaults.setBool(settings.privacyMode, forKey = "bogoruta_privacy_mode")
+                defaults.setBool(settings.voiceEnabled, forKey = "bogoruta_voice_enabled")
+                defaults.setObject(settings.mapModeName, forKey = "bogoruta_map_mode")
+                defaults.setObject(settings.profileName, forKey = "bogoruta_profile")
+                defaults.setObject(settings.scenarioName, forKey = "bogoruta_scenario")
+            }
+
+            override fun speakNavigation(text: String) = Unit
+            override fun stopSpeaking() = Unit
+            override fun shareText(title: String, content: String) = Unit
+            override fun requestCurrentLocation(onResult: (GeoPoint?, String) -> Unit) {
+                onResult(null, "Selecciona tu origen manualmente en Bogotá D.C.")
+            }
+        }
+    }
+}
