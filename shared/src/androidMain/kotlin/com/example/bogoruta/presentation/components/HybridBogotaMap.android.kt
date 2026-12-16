@@ -25,7 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.example.bogoruta.core.network.BogotaStreetServices
 import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.FleetMapOverlayRoute
 import com.example.bogoruta.domain.model.GeoPoint
@@ -170,6 +174,39 @@ private fun OsmBogotaStreetMap(
         }
     }
 
+    // Obtener trazado curvo real calle por calle (OSRM HTTPS) respetando los waypoints BSRE
+    var activeStreetPoints by remember { mutableStateOf<List<GeoPoint>?>(null) }
+    var fleetStreetPolylines by remember { mutableStateOf<Map<String, List<GeoPoint>>>(emptyMap()) }
+
+    val activeNodeKey = remember(activeRoute) { activeRoute?.nodes?.joinToString(",") { it.id } ?: "" }
+    LaunchedEffect(activeNodeKey) {
+        activeStreetPoints = null
+        val waypoints = activeRoute?.nodes?.map { it.location }.orEmpty()
+        if (waypoints.size >= 2) {
+            activeStreetPoints = BogotaStreetServices.fetchStreetGeometry(waypoints)
+        }
+    }
+
+    val fleetKey = remember(fleetRoutes) {
+        fleetRoutes.joinToString("|") { fr -> "${fr.vehicleId}:${fr.nodes.joinToString(",") { it.id }}" }
+    }
+    LaunchedEffect(fleetKey) {
+        if (fleetRoutes.isEmpty()) {
+            fleetStreetPolylines = emptyMap()
+        } else {
+            val resolved = mutableMapOf<String, List<GeoPoint>>()
+            for (fr in fleetRoutes) {
+                val wps = fr.nodes.map { it.location }
+                if (wps.size >= 2) {
+                    BogotaStreetServices.fetchStreetGeometry(wps)?.let { pts ->
+                        resolved[fr.vehicleId] = pts
+                    }
+                }
+            }
+            fleetStreetPolylines = resolved
+        }
+    }
+
     // Auto-zoom inteligente para encuadrar la ruta activa o toda la flota en OSM
     val focusPoints = remember(activeRoute, fleetRoutes, userLocation) {
         val pts = mutableListOf<OsmGeoPoint>()
@@ -265,10 +302,11 @@ private fun OsmBogotaStreetMap(
                     mv.overlays.add(compLine)
                 }
 
-                // 3. Ruta BSRE Activa
+                // 3. Ruta BSRE Activa (con geometría real calle por calle si hay red, o arcos BSRE offline)
                 if (activeRoute != null && activeRoute.nodes.size >= 2) {
+                    val drawPts = activeStreetPoints ?: activeRoute.nodes.map { it.location }
                     val mainLine = Polyline(mv).apply {
-                        setPoints(activeRoute.nodes.map { OsmGeoPoint(it.location.lat, it.location.lon) })
+                        setPoints(drawPts.map { OsmGeoPoint(it.lat, it.lon) })
                         outlinePaint.color = routeColorInt
                         outlinePaint.strokeWidth = 12f
                         title = activeRoute.profile.title
@@ -276,11 +314,12 @@ private fun OsmBogotaStreetMap(
                     mv.overlays.add(mainLine)
                 }
 
-                // 4. Rutas de Flota Multi-Vehículo (CVRPTW) en colores propios
+                // 4. Rutas de Flota Multi-Vehículo (CVRPTW) en colores propios siguiendo calles reales
                 fleetRoutes.forEach { fr ->
                     if (fr.nodes.size >= 2) {
+                        val drawPts = fleetStreetPolylines[fr.vehicleId] ?: fr.nodes.map { it.location }
                         val fLine = Polyline(mv).apply {
-                            setPoints(fr.nodes.map { OsmGeoPoint(it.location.lat, it.location.lon) })
+                            setPoints(drawPts.map { OsmGeoPoint(it.lat, it.lon) })
                             outlinePaint.color = Color(fr.colorArgb).toArgb()
                             outlinePaint.strokeWidth = 10f
                             title = fr.vehicleName
