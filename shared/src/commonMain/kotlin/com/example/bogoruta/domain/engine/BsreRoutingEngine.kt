@@ -1,7 +1,7 @@
 package com.example.bogoruta.domain.engine
 
-import com.example.bogoruta.data.BogotaOpenDataCatalog
-import com.example.bogoruta.data.BogotaRoadNetworkData
+import com.example.bogoruta.data.repository.BogotaMobilityRepository
+import com.example.bogoruta.data.repository.DefaultBogotaMobilityRepository
 import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.CorridorBenchmarkItem
 import com.example.bogoruta.domain.model.GeoPoint
@@ -27,11 +27,12 @@ import kotlin.math.roundToInt
  * Con curva BPR de congestión: T(e, t) = T_0 * [1 + alpha * (V / C_eff)^beta]
  */
 class BsreRoutingEngine(
-    private val nodes: List<RoadNode> = BogotaRoadNetworkData.nodes,
-    private val segments: List<RoadSegment> = BogotaRoadNetworkData.segments,
-    private val transitStations: List<TransitStation> = BogotaOpenDataCatalog.transitStations,
+    private val repository: BogotaMobilityRepository = DefaultBogotaMobilityRepository,
 ) {
-    private val nodesById: Map<String, RoadNode> = nodes.associateBy { it.id }
+    private val nodes: List<RoadNode> = repository.nodes
+    private val segments: List<RoadSegment> = repository.segments
+    private val transitStations: List<TransitStation> = repository.transitStations
+    private val nodesById: Map<String, RoadNode> = repository.nodesById
     private val adjacency: Map<String, List<RoadSegment>> = segments.groupBy { it.fromId }
 
     companion object {

@@ -1,7 +1,7 @@
 package com.example.bogoruta
 
-import com.example.bogoruta.data.BogotaOpenDataCatalog
-import com.example.bogoruta.data.BogotaRoadNetworkData
+import com.example.bogoruta.data.datasource.BogotaOpenDataCatalog
+import com.example.bogoruta.data.datasource.BogotaRoadNetworkData
 import com.example.bogoruta.domain.engine.BsreRoutingEngine
 import com.example.bogoruta.domain.engine.PicoYPlacaEvaluator
 import com.example.bogoruta.domain.model.RoutingProfile

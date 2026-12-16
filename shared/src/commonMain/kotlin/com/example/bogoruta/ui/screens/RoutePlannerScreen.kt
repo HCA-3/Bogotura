@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.bogoruta.data.BogotaRoadNetworkData
+import com.example.bogoruta.data.datasource.BogotaRoadNetworkData
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RouteStep

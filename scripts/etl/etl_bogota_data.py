@@ -12,7 +12,7 @@ import os
 from collections import Counter, defaultdict
 
 THESIS_DATA_DIR = r"c:\Users\dsant\Desktop\U CATOLICA\ING INDUSTRIAL\Trabajo de grado\Plantilla\Datos trabajo de grado\ruteo_bogota\bases_de_datos\datos_limpios"
-OUT_DIR = r"C:\Users\dsant\Desktop\BogoRuta\shared\src\commonMain\kotlin\com\example\bogoruta\data"
+OUT_DIR = r"C:\Users\dsant\Desktop\BogoRuta\shared\src\commonMain\kotlin\com\example\bogoruta\data\datasource"
 
 
 def kt_str(val) -> str:
@@ -495,7 +495,7 @@ def main():
 
     # 1. Generate BogotaOpenDataCatalog.kt
     cat_lines = [
-        "package com.example.bogoruta.data",
+        "package com.example.bogoruta.data.datasource",
         "",
         "import com.example.bogoruta.domain.model.*",
         "",
@@ -596,7 +596,7 @@ def main():
         computed_edges.append((edge, length_m, cam_count, cam_speed, crash_count, risk_per_km))
 
     net_lines = [
-        "package com.example.bogoruta.data",
+        "package com.example.bogoruta.data.datasource",
         "",
         "import com.example.bogoruta.domain.model.*",
         "",

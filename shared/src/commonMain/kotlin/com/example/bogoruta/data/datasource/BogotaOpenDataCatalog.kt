@@ -1,4 +1,4 @@
-package com.example.bogoruta.data
+package com.example.bogoruta.data.datasource
 
 import com.example.bogoruta.domain.model.*
 

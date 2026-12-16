@@ -45,8 +45,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.bogoruta.data.BogotaOpenDataCatalog
-import com.example.bogoruta.data.BogotaRoadNetworkData
+import com.example.bogoruta.data.datasource.BogotaOpenDataCatalog
+import com.example.bogoruta.data.datasource.BogotaRoadNetworkData
 import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.RoadHierarchy
 import com.example.bogoruta.domain.model.RoadNode
