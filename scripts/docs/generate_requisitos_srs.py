@@ -57,17 +57,17 @@ FUNCTIONAL_REQS = [
     ("RF-09", "Penalización por Frentes de Obra PMT", "Must", "El sistema deberá reducir la capacidad vial efectiva (0.50–0.72) en frentes del Metro L1 e IDU y emitir alertas al conductor.", "BogotaRoadNetworkData.kt / BsreRoutingEngine.kt", "Implementado y Verificado"),
     ("RF-10", "Gestión de Ciclovía Recreativa Dominical", "Must", "En domingos/festivos (07:00–14:00), el sistema deberá activar la capa de 127 km de Ciclovía y penalizar desvíos vehiculares.", "BogoRutaViewModel.kt / BsreRoutingEngine.kt", "Implementado y Verificado"),
     ("RF-11", "Modelo Energético y Emisiones CO₂", "Should", "El sistema deberá estimar consumo en L o kWh según pendiente longitudinal, frenado regenerativo EV y emisiones en kg CO₂.", "BsreRoutingEngine.kt / RoutingModels.kt", "Implementado y Verificado"),
-    ("RF-12", "Modo Conducción Activa (Turn-by-Turn)", "Must", "El sistema deberá ofrecer un modo de conducción de alto contraste con banner de maniobra, escudo de límite de velocidad y avance paso a paso.", "RoutePlannerScreen.kt / BogoRutaViewModel.kt", "Implementado y Verificado"),
+    ("RF-12", "Modo Conducción Activa + Voz Offline (es-CO)", "Must", "El sistema deberá ofrecer modo conducción de alto contraste, escudo de velocidad/cámara y guía por voz offline en español Colombia (TextToSpeech).", "RoutePlannerScreen.kt / PlatformServices.android.kt", "Implementado y Verificado"),
     ("RF-13", "Alertas de Cámaras Salvavidas SDM", "Must", "El sistema deberá contar y alertar las Cámaras Salvavidas sobre cada tramo y resaltar el escudo de velocidad (30/50 km/h).", "BogotaOpenDataCatalog.kt / RoutePlannerScreen.kt", "Implementado y Verificado"),
     ("RF-14", "Reportes Ciudadanos en Vivo (Crowdsourcing)", "Should", "El usuario deberá poder reportar huecos, choques, inundaciones o cierres viales y ver el recálculo inmediato de la ruta BSRE.", "OperationalModels.kt / BsreRoutingEngine.kt", "Implementado y Verificado"),
     ("RF-15", "Lugares Favoritos de Un Toque", "Should", "El sistema deberá proveer accesos rápidos de un toque a destinos frecuentes (U. Católica, Aeropuerto, Parque 93, Plaza Bolívar, Salitre, Unicentro).", "BogoRutaUiState.kt / RoutePlannerScreen.kt", "Implementado y Verificado"),
-    ("RF-16", "Coordinación de Flota Multi-Vehículo (CVRPTW 2D)", "Must", "El sistema deberá asignar múltiples paradas con peso (kg), volumen (m³) y ventanas horarias sin superar la capacidad 2D de cada vehículo.", "FleetCvrpEngine.kt / OptimizeFleetUseCase.kt", "Implementado y Verificado"),
-    ("RF-17", "Control de Pico y Placa y Costos COP en Flota", "Must", "El optimizador CVRPTW deberá bloquear vehículos con Pico y Placa, calcular costos operativos en COP (energía + hora) y trazar rutas en colores distintos.", "FleetCvrpEngine.kt / FleetCoordinatorScreen.kt", "Implementado y Verificado"),
+    ("RF-16", "Coordinación de Flota Multi-Vehículo (CVRPTW + 2-Opt)", "Must", "El sistema deberá asignar paradas con peso (kg), volumen (m³) y ventanas horarias aplicando búsqueda local 2-Opt sin superar la capacidad 2D.", "FleetCvrpEngine.kt / OptimizeFleetUseCase.kt", "Implementado y Verificado"),
+    ("RF-17", "Control PyP, Costos COP y Exportación Manifiesto", "Must", "El optimizador CVRPTW deberá bloquear vehículos con Pico y Placa, calcular costos en COP, trazar rutas por color y compartir manifiesto nativo.", "FleetCvrpEngine.kt / ReportExportFormatter.kt", "Implementado y Verificado"),
     ("RF-18", "Gestión Dinámica de Depósito, Flota y Pedidos", "Should", "El usuario deberá poder cambiar depósito, agregar/eliminar vehículos (kg, m³, COP/h) y agregar/eliminar entregas con ventanas horarias.", "FleetCoordinatorScreen.kt / BogoRutaViewModel.kt", "Implementado y Verificado"),
     ("RF-19", "Observatorio Interactivo de Datos Abiertos", "Should", "El sistema deberá permitir buscar y filtrar las 128 cámaras, 30 hotspots IPAT, top localidades, 152 estaciones TM, 8 PMT, 16 Ciclovías y 20 CGT.", "OpenDataExplorerScreen.kt", "Implementado y Verificado"),
     ("RF-20", "Benchmark Experimental de Corredores Críticos", "Must", "El sistema deberá evaluar comparativamente Autopista Norte, Av. Boyacá, Av. Ciudad de Cali y Centro→El Dorado y permitir cargarlos al mapa.", "RunCorridorBenchmarkUseCase.kt / BsreEngineLabScreen.kt", "Implementado y Verificado"),
-    ("RF-21", "Mapa Híbrido (OSM Callejero Real + Vectorial Offline)", "Must", "El mapa deberá ofrecer tiles HTTPS de OpenStreetMap (OSMDroid) con cambio en 1 toque a Vectorial Offline, 6 capas y rutas de flota por color.", "HybridBogotaMap.android.kt / BogotaVectorMap.kt", "Implementado y Verificado"),
-    ("RF-22", "Seguimiento GPS/GNSS en Vivo en Calle", "Could", "En Fase 2, el sistema podrá integrar receptor GNSS en tiempo real con recálculo automático ante desvío físico del vehículo.", "Hoja de Ruta Fase 2", "Planificado (Fase 2)"),
+    ("RF-21", "Mapa Híbrido (OSM HTTPS + Auto-Zoom + Vectorial)", "Must", "El mapa deberá ofrecer tiles HTTPS de OpenStreetMap con auto-zoom automático a la ruta/flota y cambio en 1 toque a Vectorial Offline.", "HybridBogotaMap.android.kt / BogotaVectorMap.kt", "Implementado y Verificado"),
+    ("RF-22", "Ubicación GPS 'Mi Ubicación' y Persistencia Local", "Should", "El sistema deberá obtener la ubicación GPS del usuario dentro de Bogotá para asignar el origen más cercano y persistir preferencias locales.", "PlatformServices.android.kt / BogoRutaViewModel.kt", "Implementado y Verificado"),
 ]
 
 NON_FUNCTIONAL_REQS = [
@@ -124,7 +124,7 @@ def generate_charts():
 
     x = np.arange(len(categories))
     fig, ax = plt.subplots(figsize=(8.8, 4.1), dpi=220)
-    b1 = ax.bar(x, impl_counts, width=0.52, label="Implementado y Verificado (v1.0)", color="#0E9F6E", edgecolor="white")
+    b1 = ax.bar(x, impl_counts, width=0.52, label="Implementado y Verificado (v2.1)", color="#0E9F6E", edgecolor="white")
     b2 = ax.bar(x, plan_counts, width=0.52, bottom=impl_counts, label="Planificado (Fase 2)", color="#F5A623", edgecolor="white")
 
     for i, (im, pl) in enumerate(zip(impl_counts, plan_counts)):
@@ -392,7 +392,7 @@ def build_srs():
 
         hdr = section.header.paragraphs[0]
         hdr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        rh = hdr.add_run("BogoRuta SRS v1.0 · ISO/IEC/IEEE 29148:2018 & ISO/IEC 25010 · Bogotá D.C.")
+        rh = hdr.add_run("BogoRuta SRS v2.1 · ISO/IEC/IEEE 29148:2018 & ISO/IEC 25010 · Bogotá D.C.")
         rh.font.name = "Calibri"
         rh.font.size = Pt(8.0)
         rh.font.color.rgb = RGB_MUTED
@@ -427,9 +427,16 @@ def build_srs():
     r0.font.bold = True
     r0.font.color.rgb = RGBColor(255, 243, 214)
 
+    logo_path = os.path.join(REPO_DIR, "docs", "assets", "logo_bogoruta.jpeg")
+    if os.path.exists(logo_path):
+        p_lg = cell.add_paragraph()
+        p_lg.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_lg.paragraph_format.space_before = Pt(10)
+        p_lg.add_run().add_picture(logo_path, width=Inches(1.45))
+
     p1 = cell.add_paragraph()
     p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p1.paragraph_format.space_before = Pt(14)
+    p1.paragraph_format.space_before = Pt(8)
     r1a = p1.add_run("Bogo")
     r1a.font.name = "Calibri"
     r1a.font.size = Pt(32)
@@ -439,7 +446,7 @@ def build_srs():
     r1b.font.name = "Calibri"
     r1b.font.size = Pt(32)
     r1b.font.bold = True
-    r1b.font.color.rgb = RGBColor(245, 166, 35)
+    r1b.font.color.rgb = RGBColor(34, 211, 238)
 
     p2 = cell.add_paragraph()
     p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -468,7 +475,7 @@ def build_srs():
             ("Estándares de Referencia", "ISO/IEC/IEEE 29148:2018 (IEEE 830) · ISO/IEC 25010 · OWASP MASVS · WCAG 2.1 · Ley 1581 de 2012"),
             ("Autor / Analista", "David Castelblanco"),
             ("Total Requisitos Especificados", "52 requisitos formales (22 Funcionales · 10 No Funcionales · 6 UX · 8 Seguridad · 6 Datos/SIG)"),
-            ("Cobertura Implementada en v1.0", "50 de 52 requisitos implementados y verificados en código y pruebas (96,2% de cobertura inmediata)"),
+            ("Cobertura Implementada en v2.1", "51 de 52 requisitos implementados y verificados en código y pruebas (98,1% de cobertura inmediata)"),
             ("Repositorio Verificado", "https://github.com/HCA-3/Bogotura.git (Rama main)"),
             ("Fecha de Emisión", "16 de diciembre de 2026 — Bogotá D.C., Colombia"),
         ],
@@ -596,7 +603,7 @@ def build_srs():
     add_h1(doc, "7. Matriz de Verificación y Criterios de Aceptación")
     add_body(
         doc,
-        "Todos los requisitos implementados en BogoRuta v1.0 (50 de 52 = 96,2%) se validan mediante pruebas automatizadas "
+        "Todos los requisitos implementados en BogoRuta v2.1 (51 de 52 = 98,1%) se validan mediante 6 suites automatizadas "
         "en Gradle (:shared:testAndroidHostTest) y compilación verificada del paquete Android (:androidApp:assembleDebug).",
     )
     add_table(
@@ -616,12 +623,12 @@ def build_srs():
 
     add_callout(
         doc,
-        "CONCLUSIÓN DE INGENIERÍA DE REQUISITOS",
-        "BogoRuta cumple el 100% de los requisitos clasificados como 'Must Have' y 'Should Have' (50 de 50) de la "
-        "especificación ISO/IEC/IEEE 29148 / ISO 25010 para su versión 1.0, incluyendo ruteo multicriterio BSRE, "
-        "Modo Conducción Activa Map-First, reportes ciudadanos en vivo, coordinación multi-vehículo con capacidad de "
-        "almacenamiento (CVRP) y endurecimiento OWASP MASVS + Ley 1581. Los únicos 2 ítems 'Could Have' (RF-22 GPS/MapLibre "
-        "y RSEG-08 OAuth2 remoto) quedan claramente delimitados para la Fase 2 con backend distribuido.",
+        "CONCLUSIÓN DE INGENIERÍA DE REQUISITOS (v2.1)",
+        "BogoRuta v2.1 cumple el 100% de los requisitos 'Must Have' y 'Should Have' (51 de 51 = 98,1% del total SRS), "
+        "integrando ruteo multicriterio BSRE, Mapa Híbrido OpenStreetMap HTTPS + Auto-Zoom + Vectorial Offline, "
+        "Modo Conducción Activa con voz offline (es-CO), GPS 'Mi Ubicación', persistencia local, reportes ciudadanos, "
+        "coordinador de flotas CVRPTW + 2-Opt (kg + m³ + ventanas + COP + exportación) y endurecimiento OWASP MASVS + Ley 1581. "
+        "Únicamente RSEG-08 (OAuth2/MFA para futuro backend multiusuario remoto) permanece en Fase 2.",
         border_hex=HEX_NAVY,
         bg_hex=HEX_BG_LIGHT,
     )
