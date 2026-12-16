@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.bogoruta.core.i18n.LocalBogoStrings
+import com.example.bogoruta.core.preferences.LegalMetadata
 import com.example.bogoruta.core.security.SecurityAuditReport
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.BsreWeights
@@ -128,14 +129,14 @@ fun BsreEngineLabScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Calibrador de Pesos wᵢ en Vivo",
+                                text = strings.weightsCalibratorTitle,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
                                 text = if (useCustomWeights) "Pesos personalizados activos en el mapa" else "Usando preset: ${selectedProfile.title}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
@@ -148,7 +149,7 @@ fun BsreEngineLabScreen(
                         label = "wₜ · Tiempo de Viaje (BPR)",
                         value = weights.wTime,
                         normalizedPct = (norm.wTime * 100).roundToInt(),
-                        accent = BogoColors.Navy,
+                        accent = MaterialTheme.colorScheme.primary,
                         onChange = {
                             onToggleCustomWeights(true)
                             onWeightsChange(weights.copy(wTime = it))
@@ -207,10 +208,10 @@ fun BsreEngineLabScreen(
 
                     Button(
                         onClick = onResetWeights,
-                        colors = ButtonDefaults.buttonColors(containerColor = BogoColors.Navy),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Restablecer pesos del perfil ${selectedProfile.shortTitle}", color = Color.White)
+                        Text("${strings.resetWeightsButton} · ${selectedProfile.shortTitle}", color = MaterialTheme.colorScheme.onPrimary)
                     }
                 }
             }
@@ -225,14 +226,14 @@ fun BsreEngineLabScreen(
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Evaluación Experimental de Corredores Críticos",
+                        text = strings.benchmarksTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = "Solo Tiempo vs BSRE Equilibrada vs BSRE Ruta Segura.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = BogoColors.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Surface(
@@ -241,7 +242,7 @@ fun BsreEngineLabScreen(
                     modifier = Modifier.clickable(onClick = onShareBenchmark),
                 ) {
                     Text(
-                        text = "📤 Exportar",
+                        text = strings.exportBenchmarkButton,
                         color = BogoColors.SafeEmerald,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
@@ -268,11 +269,11 @@ fun BsreEngineLabScreen(
                         Text(
                             text = item.corridorName,
                             style = MaterialTheme.typography.titleSmall,
-                            color = BogoColors.Navy,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = "Ver en mapa →",
+                            text = "${strings.inspectOnMapButton} →",
                             style = MaterialTheme.typography.labelMedium,
                             color = BogoColors.TransitBlue,
                             modifier = Modifier.clickable {
@@ -281,7 +282,7 @@ fun BsreEngineLabScreen(
                         )
                     }
 
-                    HorizontalDivider(color = BogoColors.BorderLight)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
                     BenchmarkRow(
                         label = "Solo Tiempo",
@@ -294,7 +295,7 @@ fun BsreEngineLabScreen(
                     )
                     BenchmarkRow(
                         label = "BSRE Equil.",
-                        accent = BogoColors.Navy,
+                        accent = MaterialTheme.colorScheme.primary,
                         durationMin = item.bsreBalanced.totalDurationMin,
                         distKm = item.bsreBalanced.totalDistanceKm,
                         safety = item.bsreBalanced.safetyScore,
@@ -331,9 +332,9 @@ fun BsreEngineLabScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Auditoría de Seguridad e Integridad",
+                                text = strings.securityAuditTitle,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                             Surface(
                                 shape = RoundedCornerShape(50),
@@ -355,7 +356,7 @@ fun BsreEngineLabScreen(
                                 "Minimización de datos activa (sin placas completas ni respaldos ADB)."
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = BogoColors.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         securityAudit.checks.forEach { check ->
                             Row(
@@ -377,7 +378,7 @@ fun BsreEngineLabScreen(
                                     Text(
                                         text = check.detail,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = BogoColors.TextPrimary,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
                                 Text(
@@ -396,23 +397,24 @@ fun BsreEngineLabScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = BogoColors.SurfaceBg),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "Trazabilidad de Investigación · Trabajo de Grado",
+                        text = strings.authorsCardTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = BogoColors.Navy,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "Universidad Católica de Colombia · Programa de Ingeniería Industrial.\n" +
-                            "Fuentes: IDECA (POT Decreto 555/2021), Secretaría Distrital de Movilidad (IPAT / SIMUR / CGT), " +
-                            "TransMilenio S.A., IDU, IDRD, ANSV y OpenStreetMap.",
+                        text = "${LegalMetadata.AUTHOR_NAME} · Asesora: ${LegalMetadata.ADVISOR_NAME}\n" +
+                            "${LegalMetadata.UNIVERSITY_NAME} · ${LegalMetadata.FACULTY_NAME}.\n" +
+                            "Fuentes: IDECA (POT Decreto 555/2021), SDM (IPAT / SIMUR / CGT), " +
+                            "TransMilenio S.A., IDU, IDRD, ANSV y © OpenStreetMap contributors (ODbL).",
                         style = MaterialTheme.typography.bodySmall,
-                        color = BogoColors.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -438,7 +440,7 @@ private fun WeightSliderRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = BogoColors.TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = "$normalizedPct%",
@@ -488,7 +490,7 @@ private fun BenchmarkRow(
         Text(
             text = "${durationMin.roundToInt()}m / ${FormatUtils.dec1(distKm)}km",
             style = MaterialTheme.typography.labelSmall,
-            color = BogoColors.TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1.2f),
         )
         Text(

@@ -129,12 +129,20 @@ fun OpenDataExplorerScreen(
             ) {
                 for (cat in DataCategory.entries) {
                     val active = cat == selectedCategory
+                    val catLabel = when (cat) {
+                        DataCategory.CAMERAS -> strings.openDataCatCameras
+                        DataCategory.IPAT -> strings.openDataCatIpat
+                        DataCategory.TRANSMILENIO -> strings.openDataCatTransmilenio
+                        DataCategory.PMT -> strings.openDataCatPmt
+                        DataCategory.CICLOVIA -> strings.openDataCatCiclovia
+                        DataCategory.CGT -> strings.openDataCatCgt
+                    }
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (active) BogoColors.Navy else MaterialTheme.colorScheme.surface,
+                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (active) BogoColors.Gold else BogoColors.BorderLight,
+                            if (active) BogoColors.Gold else MaterialTheme.colorScheme.outline,
                         ),
                         modifier = Modifier.clickable {
                             selectedCategory = cat
@@ -142,8 +150,8 @@ fun OpenDataExplorerScreen(
                         },
                     ) {
                         Text(
-                            text = cat.label,
-                            color = if (active) Color.White else BogoColors.TextPrimary,
+                            text = catLabel,
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         )
@@ -157,7 +165,7 @@ fun OpenDataExplorerScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = InputSanitizer.sanitizeSearchQuery(it) },
-                placeholder = { Text("Filtrar por corredor, dirección o localidad...") },
+                placeholder = { Text(strings.openDataSearchPlaceholder) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -174,7 +182,7 @@ fun OpenDataExplorerScreen(
                     Text(
                         text = "Mostrando ${filtered.size} Cámaras Salvavidas oficiales (SDM / SIMUR)",
                         style = MaterialTheme.typography.labelMedium,
-                        color = BogoColors.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 items(filtered, key = { "${it.id}_${it.address}" }) { cam ->
@@ -193,17 +201,17 @@ fun OpenDataExplorerScreen(
                                 Text(
                                     text = cam.address,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = "${cam.corridor} · ${cam.cameraType} · ${cam.status}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = BogoColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
                                     text = "Infracciones: ${cam.infractions}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BogoColors.TextMuted,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Spacer(Modifier.width(8.dp))
@@ -239,14 +247,14 @@ fun OpenDataExplorerScreen(
                             Text(
                                 text = "Top 10 Localidades con Mayor Siniestralidad IPAT",
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
                                 text = "Total histórico SDM: ${FormatUtils.thousands(catalog.totalIpatRecords)} registros · " +
                                     "${FormatUtils.thousands(catalog.totalIpatInjured)} con heridos · " +
                                     "${FormatUtils.thousands(catalog.totalIpatFatal)} fatales.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             topLocs.forEach { loc ->
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -257,7 +265,7 @@ fun OpenDataExplorerScreen(
                                         Text(
                                             text = loc.locality,
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = BogoColors.TextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                         )
                                         Text(
                                             text = "${FormatUtils.thousands(loc.totalCrashes)} (${loc.fatalCrashes} fatales)",
@@ -306,12 +314,12 @@ fun OpenDataExplorerScreen(
                                 Text(
                                     text = "${hs.id} · ${hs.name}",
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = "${hs.locality} · ${hs.totalCrashes} siniestros · ${hs.injuredCrashes} heridos · ${hs.fatalCrashes} fatales",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = BogoColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Surface(
@@ -339,7 +347,7 @@ fun OpenDataExplorerScreen(
                     Text(
                         text = "Estaciones Troncales TransMilenio (${filtered.size}) — Integración Park & Ride",
                         style = MaterialTheme.typography.labelMedium,
-                        color = BogoColors.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 items(filtered, key = { "${it.code}_${it.name}" }) { st ->
@@ -358,12 +366,12 @@ fun OpenDataExplorerScreen(
                                 Text(
                                     text = st.name,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = "Troncal ${st.trunkLine} · ${st.address} · ${st.wagons} vagón(es)",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = BogoColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (st.hasBikeParking || st.bikeCapacity > 0) {
@@ -406,7 +414,7 @@ fun OpenDataExplorerScreen(
                                 Text(
                                     text = rw.name,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.weight(1f),
                                 )
                                 Surface(
@@ -430,7 +438,7 @@ fun OpenDataExplorerScreen(
                             Text(
                                 text = rw.description,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = BogoColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -463,18 +471,18 @@ fun OpenDataExplorerScreen(
                                     text = cc.schedule,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                             }
                             Text(
                                 text = cc.direction,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = BogoColors.TextPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = cc.status,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -501,12 +509,12 @@ fun OpenDataExplorerScreen(
                                 Text(
                                     text = sensor.name,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = "${sensor.address} · Localidad ${sensor.locality}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = BogoColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Surface(

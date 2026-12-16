@@ -158,9 +158,9 @@ fun VehiclePicoYPlacaScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Último Dígito de tu Placa",
+                        text = strings.plateDigitTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = BogoColors.Navy,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -205,9 +205,9 @@ fun VehiclePicoYPlacaScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Tipo de Vehículo y Matriz Energética",
+                        text = strings.vehicleEnergyTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = BogoColors.Navy,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     VehicleType.entries.forEach { vt ->
                         val active = vehicle.vehicleType == vt
@@ -215,10 +215,10 @@ fun VehiclePicoYPlacaScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) BogoColors.Navy.copy(alpha = 0.08f) else BogoColors.SurfaceBg)
+                                .background(if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                                 .border(
                                     1.2.dp,
-                                    if (active) BogoColors.Navy else Color.Transparent,
+                                    if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
                                     RoundedCornerShape(12.dp),
                                 )
                                 .clickable { onVehicleChange(vehicle.copy(vehicleType = vt)) }
@@ -230,12 +230,12 @@ fun VehiclePicoYPlacaScreen(
                                 Text(
                                     text = vt.label,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     text = "Base: ${FormatUtils.dec2(vt.baseEnergyPerKm)} ${vt.energyUnit}/km · ${FormatUtils.dec1(vt.weightTons)} t",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BogoColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (vt.exemptPicoYPlaca) {
@@ -244,7 +244,7 @@ fun VehiclePicoYPlacaScreen(
                                     color = BogoColors.SafeEmeraldSoft,
                                 ) {
                                     Text(
-                                        text = "Exento PyP",
+                                        text = strings.exemptPypBadge,
                                         color = BogoColors.SafeEmerald,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
@@ -272,14 +272,14 @@ fun VehiclePicoYPlacaScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Pico y Placa Solidario Activo",
+                                text = strings.pypSolidarioTitle,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
                                 text = "Habilita circulación en franja 06:00 – 21:00 mediante permiso distrital.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
@@ -287,7 +287,7 @@ fun VehiclePicoYPlacaScreen(
                             onCheckedChange = { onVehicleChange(vehicle.copy(hasPicoYPlacaSolidario = it)) },
                         )
                     }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BogoColors.BorderLight)
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -295,14 +295,14 @@ fun VehiclePicoYPlacaScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Evitar Peajes de Acceso (INVIAS / ANI)",
+                                text = strings.avoidTollsTitle,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
                                 text = "Penaliza corredores con cobro de peaje en accesos a la Sabana.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
@@ -310,7 +310,7 @@ fun VehiclePicoYPlacaScreen(
                             onCheckedChange = { onVehicleChange(vehicle.copy(avoidTolls = it)) },
                         )
                     }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BogoColors.BorderLight)
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outline)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -318,14 +318,14 @@ fun VehiclePicoYPlacaScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Modo Privacidad (Ley 1581 / Habeas Data)",
+                                text = strings.privacyModeLabel,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                text = "Oculta el dígito de placa en pantalla y difumina coordenadas exactas (±1.1 km).",
+                                text = strings.privacyModeDesc,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Switch(
@@ -348,9 +348,9 @@ fun VehiclePicoYPlacaScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Simulador de Horario y Día (Decreto SDM)",
+                        text = strings.scenarioSimulatorTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = BogoColors.Navy,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     TimeScenario.entries.forEach { sc ->
                         val active = sc == scenario
@@ -358,7 +358,7 @@ fun VehiclePicoYPlacaScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) BogoColors.GoldSoft else BogoColors.SurfaceBg)
+                                .background(if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                                 .border(
                                     1.2.dp,
                                     if (active) BogoColors.GoldDark else Color.Transparent,
@@ -370,12 +370,12 @@ fun VehiclePicoYPlacaScreen(
                             Text(
                                 text = sc.label,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = BogoColors.Navy,
+                                color = if (active) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = sc.description,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextSecondary,
+                                color = if (active) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -473,21 +473,21 @@ private fun DigitChip(
     modifier: Modifier = Modifier,
 ) {
     val bg = when {
-        selected -> BogoColors.Navy
+        selected -> MaterialTheme.colorScheme.primary
         isRestricted -> BogoColors.AlertCrimsonSoft
-        else -> BogoColors.SurfaceBg
+        else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val fg = when {
-        selected -> BogoColors.Gold
+        selected -> MaterialTheme.colorScheme.onPrimary
         isRestricted -> BogoColors.AlertCrimson
-        else -> BogoColors.TextPrimary
+        else -> MaterialTheme.colorScheme.onSurface
     }
     Box(
         modifier = modifier
             .height(42.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
-            .border(1.dp, if (selected) BogoColors.Gold else BogoColors.BorderLight, RoundedCornerShape(12.dp))
+            .border(1.dp, if (selected) BogoColors.Gold else MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
