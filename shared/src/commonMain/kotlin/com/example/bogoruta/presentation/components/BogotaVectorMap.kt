@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bogoruta.domain.model.CitizenIncident
+import com.example.bogoruta.domain.model.FleetMapOverlayRoute
 import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.RoadHierarchy
 import com.example.bogoruta.domain.model.RoadNode
@@ -80,6 +81,7 @@ fun BogotaVectorMap(
     onLayersChange: (MapLayerVisibility) -> Unit,
     onNodeTapped: (RoadNode) -> Unit,
     activeIncidents: List<CitizenIncident> = emptyList(),
+    fleetRoutes: List<FleetMapOverlayRoute> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -304,6 +306,23 @@ fun BogotaVectorMap(
                     path = routePath,
                     color = activeRouteColor,
                     style = Stroke(width = 5.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+            }
+
+            // 11b. Rutas Multi-Vehículo de Flota CVRPTW en colores distintos
+            for (fleetRoute in fleetRoutes) {
+                if (fleetRoute.nodes.size < 2) continue
+                val fColor = Color(fleetRoute.colorArgb)
+                val fPath = buildRoutePath(fleetRoute.nodes, w, h, zoom, panOffset)
+                drawPath(
+                    path = fPath,
+                    color = fColor.copy(alpha = 0.22f),
+                    style = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                drawPath(
+                    path = fPath,
+                    color = fColor,
+                    style = Stroke(width = 4.6f, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
 
