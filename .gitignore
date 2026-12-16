@@ -1,6 +1,5 @@
 *.iml
 .kotlin
-apk/
 .gradle
 **/build/
 xcuserdata

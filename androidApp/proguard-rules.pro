@@ -8,6 +8,8 @@
     public static int i(...);
 }
 
-# Conservar metadatos necesarios para Kotlin Coroutines y ViewModel
+# Conservar metadatos necesarios para Kotlin Coroutines, ViewModel y OSMDroid
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keep class com.example.bogoruta.presentation.viewmodel.** { *; }
+-keep class org.osmdroid.** { *; }
+-dontwarn org.osmdroid.**
