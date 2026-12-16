@@ -7,6 +7,7 @@ import com.example.bogoruta.domain.usecase.CalculateSmartRouteUseCase
 import com.example.bogoruta.domain.usecase.EvaluatePicoYPlacaUseCase
 import com.example.bogoruta.domain.usecase.GetMobilityCatalogUseCase
 import com.example.bogoruta.domain.usecase.RunCorridorBenchmarkUseCase
+import com.example.bogoruta.domain.usecase.RunSecurityAuditUseCase
 import com.example.bogoruta.presentation.viewmodel.BogoRutaViewModel
 
 /**
@@ -36,6 +37,10 @@ object AppContainer {
 
     val getMobilityCatalogUseCase: GetMobilityCatalogUseCase by lazy {
         GetMobilityCatalogUseCase(repository = mobilityRepository)
+    }
+
+    val runSecurityAuditUseCase: RunSecurityAuditUseCase by lazy {
+        RunSecurityAuditUseCase(repository = mobilityRepository)
     }
 
     fun createBogoRutaViewModel(): BogoRutaViewModel = BogoRutaViewModel(
