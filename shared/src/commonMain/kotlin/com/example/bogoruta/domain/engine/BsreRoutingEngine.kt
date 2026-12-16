@@ -2,6 +2,7 @@ package com.example.bogoruta.domain.engine
 
 import com.example.bogoruta.domain.repository.BogotaMobilityRepository
 import com.example.bogoruta.domain.model.BsreWeights
+import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.CorridorBenchmarkItem
 import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.RoadNode
@@ -55,6 +56,7 @@ class BsreRoutingEngine(
         weights: BsreWeights,
         vehicle: VehicleProfile,
         scenario: TimeScenario,
+        activeIncidents: List<CitizenIncident> = emptyList(),
     ): EdgeEvaluation {
         val w = weights.normalized()
 
@@ -85,7 +87,14 @@ class BsreRoutingEngine(
         val cicloviaAffected = scenario.isSundayOrHoliday && scenario.hour24 in 7..13 && segment.hasCicloviaSunday
         val cicloviaDelayFactor = if (cicloviaAffected) 2.25 else 1.0
 
-        val travelSec = (freeFlowSec * bprMultiplier + signalPenaltySec) * cicloviaDelayFactor
+        // Reportes ciudadanos activos sobre cualquiera de los extremos del arco
+        val segmentIncidents = activeIncidents.filter { it.nodeId == segment.fromId || it.nodeId == segment.toId }
+        val incidentTimeFactor = segmentIncidents.fold(1.0) { acc, inc -> maxOf(acc, inc.type.timeDelayMultiplier) }
+        val incidentSafetyExtra = segmentIncidents.sumOf { it.type.safetyPenalty }.coerceAtMost(0.8)
+        val incidentPavementExtra = segmentIncidents.sumOf { it.type.pavementPenalty }.coerceAtMost(0.8)
+        val incidentBarrier = segmentIncidents.sumOf { it.type.detourBarrier }
+
+        val travelSec = (freeFlowSec * bprMultiplier + signalPenaltySec) * cicloviaDelayFactor * incidentTimeFactor
         val effectiveSpeedKmh = ((segment.lengthMeters / 1000.0) / (travelSec / 3600.0)).coerceIn(5.0, maxLegalSpeed)
 
         // 3. Consumo energético físico (función de distancia, pendiente theta(e) y congestión)
@@ -105,14 +114,15 @@ class BsreRoutingEngine(
         val timeMin = travelSec / 60.0
         val distComponent = distKm * 1.4
 
-        // Riesgo de siniestralidad S_riesgo [0..1] + penalización nocturna por iluminación
+        // Riesgo de siniestralidad S_riesgo [0..1] + penalización nocturna + reportes ciudadanos
         val nightPenalty = if (scenario.isNight) (1.0 - segment.nightLightingScore) * 0.45 else 0.0
-        val effectiveSafetyRisk = (segment.crashRisk + nightPenalty).coerceIn(0.0, 1.35)
+        val effectiveSafetyRisk = (segment.crashRisk + nightPenalty + incidentSafetyExtra).coerceIn(0.0, 1.5)
         val safetyComponent = effectiveSafetyRisk * distKm * 3.8
 
-        // Deterioro de pavimento P_deterioro = (100 - ICP) / 100 + penalización por obra PMT
+        // Deterioro de pavimento P_deterioro = (100 - ICP) / 100 + obra PMT + huecos reportados
         val pDeterioro = ((100 - segment.pciScore).coerceIn(0, 100) / 100.0) +
-            (if (segment.hasRoadWorkPmt) 0.25 else 0.0)
+            (if (segment.hasRoadWorkPmt) 0.25 else 0.0) +
+            incidentPavementExtra
         val pavementComponent = pDeterioro * distKm * 4.2
 
         // Impedancia por Cámaras Salvavidas SDM
@@ -137,7 +147,7 @@ class BsreRoutingEngine(
                 w.wPavement * pavementComponent +
                 w.wCameras * cameraComponent +
                 w.wEco * ecoComponent
-            ) + weightPenalty + tollPenalty + cicloviaBarrier
+            ) + weightPenalty + tollPenalty + cicloviaBarrier + incidentBarrier
 
         return EdgeEvaluation(
             freeFlowSeconds = freeFlowSec,
@@ -160,6 +170,7 @@ class BsreRoutingEngine(
         vehicle: VehicleProfile,
         scenario: TimeScenario,
         customWeights: BsreWeights? = null,
+        activeIncidents: List<CitizenIncident> = emptyList(),
     ): RouteResult? {
         val origin = nodesById[originId] ?: return null
         val destination = nodesById[destinationId] ?: return null
@@ -211,7 +222,7 @@ class BsreRoutingEngine(
             val outgoing = adjacency[currentId].orEmpty()
             for (seg in outgoing) {
                 if (seg.toId in visited) continue
-                val eval = evaluateEdge(seg, weights, vehicle, scenario)
+                val eval = evaluateEdge(seg, weights, vehicle, scenario, activeIncidents)
                 val newCost = bestCost + eval.generalizedCost
                 val existing = dist[seg.toId] ?: Double.POSITIVE_INFINITY
                 if (newCost < existing) {

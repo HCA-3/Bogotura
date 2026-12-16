@@ -2,6 +2,7 @@ package com.example.bogoruta.domain.usecase
 
 import com.example.bogoruta.domain.engine.BsreRoutingEngine
 import com.example.bogoruta.domain.model.BsreWeights
+import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
@@ -26,6 +27,7 @@ class CalculateSmartRouteUseCase(
         vehicle: VehicleProfile,
         scenario: TimeScenario,
         customWeights: BsreWeights? = null,
+        activeIncidents: List<CitizenIncident> = emptyList(),
     ): SmartRouteEvaluation {
         val active = engine.calculateRoute(
             originId = originId,
@@ -34,6 +36,7 @@ class CalculateSmartRouteUseCase(
             vehicle = vehicle,
             scenario = scenario,
             customWeights = customWeights,
+            activeIncidents = activeIncidents,
         )
         val comparison = engine.calculateRoute(
             originId = originId,
@@ -41,6 +44,7 @@ class CalculateSmartRouteUseCase(
             profile = RoutingProfile.FASTEST_CONVENTIONAL,
             vehicle = vehicle,
             scenario = scenario,
+            activeIncidents = activeIncidents,
         )
         return SmartRouteEvaluation(
             activeRoute = active,
