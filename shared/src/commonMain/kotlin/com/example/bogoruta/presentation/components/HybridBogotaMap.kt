@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.FleetMapOverlayRoute
+import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
@@ -32,5 +33,6 @@ expect fun HybridBogotaMap(
     onNodeTapped: (RoadNode) -> Unit,
     activeIncidents: List<CitizenIncident> = emptyList(),
     fleetRoutes: List<FleetMapOverlayRoute> = emptyList(),
+    userLocation: GeoPoint? = null,
     modifier: Modifier = Modifier,
 )

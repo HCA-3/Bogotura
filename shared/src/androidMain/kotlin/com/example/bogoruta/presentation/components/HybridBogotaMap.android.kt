@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.FleetMapOverlayRoute
+import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RoutingProfile
@@ -44,6 +46,7 @@ import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.theme.BogoColors
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint as OsmGeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
@@ -64,6 +67,7 @@ actual fun HybridBogotaMap(
     onNodeTapped: (RoadNode) -> Unit,
     activeIncidents: List<CitizenIncident>,
     fleetRoutes: List<FleetMapOverlayRoute>,
+    userLocation: GeoPoint?,
     modifier: Modifier,
 ) {
     Box(modifier = modifier) {
@@ -92,6 +96,7 @@ actual fun HybridBogotaMap(
                 onLayersChange = onLayersChange,
                 activeIncidents = activeIncidents,
                 fleetRoutes = fleetRoutes,
+                userLocation = userLocation,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -141,6 +146,7 @@ private fun OsmBogotaStreetMap(
     onLayersChange: (MapLayerVisibility) -> Unit,
     activeIncidents: List<CitizenIncident>,
     fleetRoutes: List<FleetMapOverlayRoute>,
+    userLocation: GeoPoint?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -159,9 +165,32 @@ private fun OsmBogotaStreetMap(
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
-            setBuiltInZoomControls(false)
             controller.setZoom(11.7)
             controller.setCenter(OsmGeoPoint(4.6520, -74.0920))
+        }
+    }
+
+    // Auto-zoom inteligente para encuadrar la ruta activa o toda la flota en OSM
+    val focusPoints = remember(activeRoute, fleetRoutes, userLocation) {
+        val pts = mutableListOf<OsmGeoPoint>()
+        activeRoute?.nodes?.forEach { pts += OsmGeoPoint(it.location.lat, it.location.lon) }
+        fleetRoutes.forEach { fr -> fr.nodes.forEach { pts += OsmGeoPoint(it.location.lat, it.location.lon) } }
+        userLocation?.let { pts += OsmGeoPoint(it.lat, it.lon) }
+        pts
+    }
+
+    LaunchedEffect(focusPoints) {
+        if (focusPoints.size >= 2) {
+            val minLat = focusPoints.minOf { it.latitude }
+            val maxLat = focusPoints.maxOf { it.latitude }
+            val minLon = focusPoints.minOf { it.longitude }
+            val maxLon = focusPoints.maxOf { it.longitude }
+            val latPad = ((maxLat - minLat) * 0.22).coerceAtLeast(0.012)
+            val lonPad = ((maxLon - minLon) * 0.22).coerceAtLeast(0.012)
+            val bbox = BoundingBox(maxLat + latPad, maxLon + lonPad, minLat - latPad, minLon - lonPad)
+            mapView.post {
+                runCatching { mapView.zoomToBoundingBox(bbox, true, 48) }
+            }
         }
     }
 
@@ -194,6 +223,7 @@ private fun OsmBogotaStreetMap(
             "tm" to makeDotDrawable(context, BogoColors.TransitBlue.toArgb(), 7, false),
             "cgt" to makeDotDrawable(context, BogoColors.EcoTeal.toArgb(), 8, true),
             "incident" to makeDotDrawable(context, BogoColors.AlertCrimson.toArgb(), 13, true),
+            "gps" to makeDotDrawable(context, android.graphics.Color.rgb(37, 99, 235), 14, true),
         )
     }
 
@@ -348,7 +378,20 @@ private fun OsmBogotaStreetMap(
                     )
                 }
 
-                // 11. Pines de Origen y Destino
+                // 11. Ubicación GPS real del usuario si está disponible
+                userLocation?.let { gps ->
+                    mv.overlays.add(
+                        Marker(mv).apply {
+                            position = OsmGeoPoint(gps.lat, gps.lon)
+                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                            icon = icons["gps"]
+                            title = "Mi Ubicación GPS"
+                            snippet = "Bogotá D.C."
+                        }
+                    )
+                }
+
+                // 12. Pines de Origen y Destino
                 catalog.nodesById[originId]?.let { orig ->
                     mv.overlays.add(
                         Marker(mv).apply {

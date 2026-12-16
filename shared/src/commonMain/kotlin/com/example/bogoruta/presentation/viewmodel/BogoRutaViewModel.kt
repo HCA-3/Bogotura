@@ -5,7 +5,10 @@ import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.DeliveryStop
 import com.example.bogoruta.domain.model.FleetVehicle
+import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
+import com.example.bogoruta.domain.model.VehicleType
+import com.example.bogoruta.presentation.components.MapRenderMode
 import com.example.bogoruta.domain.usecase.CalculateSmartRouteUseCase
 import com.example.bogoruta.domain.usecase.EvaluatePicoYPlacaUseCase
 import com.example.bogoruta.domain.usecase.GetMobilityCatalogUseCase
@@ -61,6 +64,65 @@ class BogoRutaViewModel(
 
             is BogoRutaEvent.TogglePrivacyMode -> {
                 _uiState.update { it.copy(privacyMode = event.enabled) }
+            }
+
+            is BogoRutaEvent.ToggleVoiceGuidance -> {
+                _uiState.update { it.copy(voiceGuidanceEnabled = event.enabled) }
+            }
+
+            is BogoRutaEvent.ApplyPersistedSettings -> {
+                val s = event.settings
+                val vType = VehicleType.entries.firstOrNull { it.name == s.vehicleTypeName } ?: VehicleType.GASOLINE_CAR
+                val mMode = MapRenderMode.entries.firstOrNull { it.name == s.mapModeName } ?: MapRenderMode.OSM_STREET
+                val prof = RoutingProfile.entries.firstOrNull { it.name == s.profileName } ?: RoutingProfile.BALANCED
+                val scen = TimeScenario.entries.firstOrNull { it.name == s.scenarioName } ?: TimeScenario.PEAK_MORNING
+                _uiState.update { state ->
+                    recalculate(
+                        state.copy(
+                            darkTheme = s.darkTheme,
+                            privacyMode = s.privacyMode,
+                            voiceGuidanceEnabled = s.voiceEnabled,
+                            mapMode = mMode,
+                            selectedProfile = prof,
+                            selectedScenario = scen,
+                            customWeights = prof.weights,
+                            vehicle = state.vehicle.copy(
+                                plateLastDigit = InputSanitizer.sanitizePlateDigit(s.plateLastDigit),
+                                vehicleType = vType,
+                                hasPicoYPlacaSolidario = s.hasPicoYPlacaSolidario,
+                                avoidTolls = s.avoidTolls,
+                            ),
+                        ),
+                        recomputeBenchmarks = true,
+                        recomputeFleet = true,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.ApplyGpsLocation -> {
+                val pt = event.point
+                if (pt != null && InputSanitizer.isWithinBogotaGeofence(pt)) {
+                    val nearestNode = catalogSnapshot.nodes.minByOrNull { it.location.distanceMetersTo(pt) }
+                    _uiState.update { state ->
+                        val newOrigin = nearestNode?.id ?: state.originId
+                        val msg = if (nearestNode != null) {
+                            "GPS en Bogotá · Origen ajustado a ${nearestNode.shortName}"
+                        } else {
+                            event.message
+                        }
+                        recalculate(
+                            state.copy(
+                                userGpsLocation = pt,
+                                gpsStatusMessage = msg,
+                                originId = newOrigin,
+                            ),
+                            recomputeBenchmarks = false,
+                            recomputeFleet = false,
+                        )
+                    }
+                } else {
+                    _uiState.update { it.copy(gpsStatusMessage = event.message) }
+                }
             }
 
             is BogoRutaEvent.SelectOrigin -> {

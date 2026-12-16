@@ -28,7 +28,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,7 +41,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bogoruta.core.platform.PersistedSettings
+import com.example.bogoruta.core.platform.rememberPlatformServices
 import com.example.bogoruta.core.security.PrivacyMasker
+import com.example.bogoruta.core.util.ReportExportFormatter
 import com.example.bogoruta.di.AppContainer
 import com.example.bogoruta.presentation.features.enginelab.BsreEngineLabScreen
 import com.example.bogoruta.presentation.features.fleet.FleetCoordinatorScreen
@@ -55,9 +62,65 @@ import com.example.bogoruta.presentation.viewmodel.BogoRutaViewModel
 fun App(
     viewModel: BogoRutaViewModel = viewModel { AppContainer.createBogoRutaViewModel() },
 ) {
+    val platformServices = rememberPlatformServices()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pypStatus = uiState.picoYPlacaStatus
     val hideChromeForDriving = uiState.isNavigating && uiState.activeTab == BogoTab.ROUTES
+    var settingsHydrated by remember { mutableStateOf(false) }
+
+    // 1. Cargar configuración persistida al iniciar la app
+    LaunchedEffect(Unit) {
+        platformServices.loadSettings()?.let { saved ->
+            viewModel.onEvent(BogoRutaEvent.ApplyPersistedSettings(saved))
+        }
+        settingsHydrated = true
+    }
+
+    // 2. Guardar preferencias automáticamente cuando cambian
+    LaunchedEffect(
+        settingsHydrated,
+        uiState.vehicle,
+        uiState.darkTheme,
+        uiState.privacyMode,
+        uiState.voiceGuidanceEnabled,
+        uiState.mapMode,
+        uiState.selectedProfile,
+        uiState.selectedScenario,
+    ) {
+        if (settingsHydrated) {
+            platformServices.saveSettings(
+                PersistedSettings(
+                    plateLastDigit = uiState.vehicle.plateLastDigit,
+                    vehicleTypeName = uiState.vehicle.vehicleType.name,
+                    hasPicoYPlacaSolidario = uiState.vehicle.hasPicoYPlacaSolidario,
+                    avoidTolls = uiState.vehicle.avoidTolls,
+                    darkTheme = uiState.darkTheme,
+                    privacyMode = uiState.privacyMode,
+                    voiceEnabled = uiState.voiceGuidanceEnabled,
+                    mapModeName = uiState.mapMode.name,
+                    profileName = uiState.selectedProfile.name,
+                    scenarioName = uiState.selectedScenario.name,
+                )
+            )
+        }
+    }
+
+    // 3. Guía por voz offline (es-CO) durante Modo Conducción Activa
+    LaunchedEffect(uiState.isNavigating, uiState.activeNavigationStepIndex, uiState.voiceGuidanceEnabled) {
+        if (uiState.isNavigating && uiState.voiceGuidanceEnabled) {
+            val step = uiState.activeRoute?.steps?.getOrNull(uiState.activeNavigationStepIndex)
+            if (step != null) {
+                val cameraAlert = if (step.cameraCount > 0) {
+                    ". Precaución, cámara salvavidas a ${step.speedLimitKmh} kilómetros por hora."
+                } else {
+                    ""
+                }
+                platformServices.speakNavigation("${step.instruction}$cameraAlert")
+            }
+        } else {
+            platformServices.stopSpeaking()
+        }
+    }
 
     BogoRutaTheme(darkTheme = uiState.darkTheme) {
         Scaffold(
@@ -136,6 +199,9 @@ fun App(
                         mapMode = uiState.mapMode,
                         isNavigating = uiState.isNavigating,
                         activeNavigationStepIndex = uiState.activeNavigationStepIndex,
+                        voiceGuidanceEnabled = uiState.voiceGuidanceEnabled,
+                        userGpsLocation = uiState.userGpsLocation,
+                        gpsStatusMessage = uiState.gpsStatusMessage,
                         savedPlaces = uiState.savedPlaces,
                         activeIncidents = uiState.activeIncidents,
                         onOriginChange = { viewModel.onEvent(BogoRutaEvent.SelectOrigin(it)) },
@@ -150,6 +216,12 @@ fun App(
                         onNextNavigationStep = { viewModel.onEvent(BogoRutaEvent.NextNavigationStep) },
                         onPreviousNavigationStep = { viewModel.onEvent(BogoRutaEvent.PreviousNavigationStep) },
                         onStopNavigation = { viewModel.onEvent(BogoRutaEvent.StopNavigation) },
+                        onToggleVoice = { viewModel.onEvent(BogoRutaEvent.ToggleVoiceGuidance(it)) },
+                        onRequestGpsLocation = {
+                            platformServices.requestCurrentLocation { pt, msg ->
+                                viewModel.onEvent(BogoRutaEvent.ApplyGpsLocation(pt, msg))
+                            }
+                        },
                         onReportIncident = { nid, type -> viewModel.onEvent(BogoRutaEvent.ReportIncident(nid, type)) },
                         onDismissIncident = { viewModel.onEvent(BogoRutaEvent.DismissIncident(it)) },
                     )
@@ -174,6 +246,12 @@ fun App(
                             viewModel.onEvent(BogoRutaEvent.AddDeliveryStop(nid, client, kg, vol, ws, we))
                         },
                         onRemoveStop = { viewModel.onEvent(BogoRutaEvent.RemoveDeliveryStop(it)) },
+                        onShareManifest = {
+                            uiState.fleetResult?.let { fleetRes ->
+                                val text = ReportExportFormatter.formatFleetManifest(fleetRes, uiState.selectedScenario)
+                                platformServices.shareText("Manifiesto Flota BogoRuta", text)
+                            }
+                        },
                     )
 
                     BogoTab.DATA -> OpenDataExplorerScreen(
@@ -204,6 +282,14 @@ fun App(
                         onResetWeights = { viewModel.onEvent(BogoRutaEvent.ResetWeights) },
                         onInspectCorridorOnMap = { orig, dest ->
                             viewModel.onEvent(BogoRutaEvent.InspectCorridorOnMap(orig, dest))
+                        },
+                        onShareBenchmark = {
+                            val text = ReportExportFormatter.formatCorridorBenchmarkReport(
+                                benchmarks = uiState.benchmarks,
+                                scenario = uiState.selectedScenario,
+                                vehicle = uiState.vehicle,
+                            )
+                            platformServices.shareText("Benchmark Corredores BogoRuta BSRE", text)
                         },
                     )
                 }

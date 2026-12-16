@@ -81,6 +81,7 @@ fun FleetCoordinatorScreen(
     onRemoveVehicle: (String) -> Unit,
     onAddStop: (nodeId: String, clientName: String, demandKg: Int, demandVolumeM3: Double, winStart: Int, winEnd: Int) -> Unit,
     onRemoveStop: (String) -> Unit,
+    onShareManifest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showAddVehicleDialog by remember { mutableStateOf(false) }
@@ -132,11 +133,20 @@ fun FleetCoordinatorScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = "Costo Operativo Total Flota",
-                                    color = BogoColors.GoldSoft,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
+                                Column {
+                                    Text(
+                                        text = "Costo Operativo Total Flota",
+                                        color = BogoColors.GoldSoft,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    if (result.totalTwoOptSavedKm > 0.05) {
+                                        Text(
+                                            text = "2-Opt ahorró ${FormatUtils.dec1(result.totalTwoOptSavedKm)} km",
+                                            color = BogoColors.SafeEmeraldSoft,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                }
                                 Text(
                                     text = "$${FormatUtils.thousands(result.totalFleetCostCop)} COP",
                                     color = BogoColors.Gold,
@@ -184,14 +194,15 @@ fun FleetCoordinatorScreen(
                     modifier = Modifier.height(270.dp),
                 )
                 // Leyenda de colores por vehículo
-                if (!result?.overlayRoutes.isNullOrEmpty()) {
+                val overlays = result?.overlayRoutes.orEmpty()
+                if (overlays.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        result!!.overlayRoutes.forEach { fr ->
+                        overlays.forEach { fr ->
                             Surface(
                                 shape = RoundedCornerShape(50),
                                 color = Color(fr.colorArgb).copy(alpha = 0.14f),
@@ -263,28 +274,41 @@ fun FleetCoordinatorScreen(
             }
         }
 
-        // 4. Botones ergonómicos (48dp)
+        // 4. Botones ergonómicos (48dp) + Compartir Manifiesto
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Button(
-                    onClick = { showAddVehicleDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = BogoColors.Navy),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("+ Vehículo", color = BogoColors.Gold, fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = { showAddVehicleDialog = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = BogoColors.Navy),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                    ) {
+                        Text("+ Vehículo", color = BogoColors.Gold, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { showAddStopDialog = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                    ) {
+                        Text("+ Entrega", color = BogoColors.Navy, fontWeight = FontWeight.Bold)
+                    }
                 }
-                OutlinedButton(
-                    onClick = { showAddStopDialog = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                ) {
-                    Text("+ Entrega", color = BogoColors.Navy, fontWeight = FontWeight.Bold)
+                if (result != null) {
+                    Button(
+                        onClick = onShareManifest,
+                        colors = ButtonDefaults.buttonColors(containerColor = BogoColors.SafeEmerald),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                    ) {
+                        Text("📤 Compartir Manifiesto de Flota (COP / Horarios)", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

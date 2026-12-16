@@ -52,6 +52,7 @@ fun BsreEngineLabScreen(
     onWeightsChange: (BsreWeights) -> Unit,
     onResetWeights: () -> Unit,
     onInspectCorridorOnMap: (originId: String, destId: String) -> Unit,
+    onShareBenchmark: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val norm = weights.normalized()
@@ -215,17 +216,36 @@ fun BsreEngineLabScreen(
 
         // 3. Evaluación Experimental de los Corredores Críticos (Sección 7 Tesis)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Evaluación Experimental de Corredores Críticos",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = "Comparativa en tiempo real: Solo Tiempo (Convencional) vs BSRE Equilibrada vs BSRE Ruta Segura.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BogoColors.TextSecondary,
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Evaluación Experimental de Corredores Críticos",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = "Solo Tiempo vs BSRE Equilibrada vs BSRE Ruta Segura.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BogoColors.TextSecondary,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = BogoColors.SafeEmeraldSoft,
+                    modifier = Modifier.clickable(onClick = onShareBenchmark),
+                ) {
+                    Text(
+                        text = "📤 Exportar",
+                        color = BogoColors.SafeEmerald,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    )
+                }
             }
         }
 

@@ -8,6 +8,7 @@ import com.example.bogoruta.domain.model.CorridorBenchmarkItem
 import com.example.bogoruta.domain.model.DeliveryStop
 import com.example.bogoruta.domain.model.FleetOptimizationResult
 import com.example.bogoruta.domain.model.FleetVehicle
+import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.PicoYPlacaStatus
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RoutingProfile
@@ -85,6 +86,9 @@ val DEFAULT_DELIVERY_STOPS = listOf(
 data class BogoRutaUiState(
     val darkTheme: Boolean = false,
     val privacyMode: Boolean = false,
+    val voiceGuidanceEnabled: Boolean = true,
+    val userGpsLocation: GeoPoint? = null,
+    val gpsStatusMessage: String? = null,
     val activeTab: BogoTab = BogoTab.ROUTES,
     val originId: String = "u_catolica",
     val destinationId: String = "aeropuerto",

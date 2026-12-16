@@ -1,6 +1,8 @@
 package com.example.bogoruta.presentation.state
 
+import com.example.bogoruta.core.platform.PersistedSettings
 import com.example.bogoruta.domain.model.BsreWeights
+import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.IncidentType
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
@@ -17,6 +19,9 @@ sealed interface BogoRutaEvent {
     data class SelectTab(val tab: BogoTab) : BogoRutaEvent
     data object ToggleTheme : BogoRutaEvent
     data class TogglePrivacyMode(val enabled: Boolean) : BogoRutaEvent
+    data class ToggleVoiceGuidance(val enabled: Boolean) : BogoRutaEvent
+    data class ApplyPersistedSettings(val settings: PersistedSettings) : BogoRutaEvent
+    data class ApplyGpsLocation(val point: GeoPoint?, val message: String) : BogoRutaEvent
 
     // Ruteo punto a punto y Modo Conducción Activa
     data class SelectOrigin(val nodeId: String) : BogoRutaEvent

@@ -52,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
+import com.example.bogoruta.core.util.ReportExportFormatter
 import com.example.bogoruta.domain.model.CitizenIncident
+import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.IncidentType
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
@@ -98,6 +100,9 @@ fun RoutePlannerScreen(
     mapMode: MapRenderMode,
     isNavigating: Boolean,
     activeNavigationStepIndex: Int,
+    voiceGuidanceEnabled: Boolean,
+    userGpsLocation: GeoPoint?,
+    gpsStatusMessage: String?,
     savedPlaces: List<SavedPlace>,
     activeIncidents: List<CitizenIncident>,
     onOriginChange: (String) -> Unit,
@@ -112,6 +117,8 @@ fun RoutePlannerScreen(
     onNextNavigationStep: () -> Unit,
     onPreviousNavigationStep: () -> Unit,
     onStopNavigation: () -> Unit,
+    onToggleVoice: (Boolean) -> Unit,
+    onRequestGpsLocation: () -> Unit,
     onReportIncident: (nodeId: String, type: IncidentType) -> Unit,
     onDismissIncident: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -208,6 +215,7 @@ fun RoutePlannerScreen(
                 onLayersChange = onMapLayersChange,
                 onNodeTapped = {},
                 activeIncidents = activeIncidents,
+                userLocation = userGpsLocation,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -240,23 +248,44 @@ fun RoutePlannerScreen(
                                 color = BogoColors.TextSecondary,
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = BogoColors.WarningAmberSoft,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .clickable { showIncidentDialog = true },
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                contentAlignment = Alignment.Center,
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (voiceGuidanceEnabled) BogoColors.SafeEmeraldSoft else BogoColors.SurfaceBg,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clickable { onToggleVoice(!voiceGuidanceEnabled) },
                             ) {
-                                Text(
-                                    text = "+ Reportar",
-                                    color = BogoColors.WarningAmber,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                )
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = if (voiceGuidanceEnabled) "🔊 Voz" else "🔇 Mudo",
+                                        color = if (voiceGuidanceEnabled) BogoColors.SafeEmerald else BogoColors.TextMuted,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = BogoColors.WarningAmberSoft,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clickable { showIncidentDialog = true },
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "+ Reportar",
+                                        color = BogoColors.WarningAmber,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
                             }
                         }
                     }
@@ -368,13 +397,27 @@ fun RoutePlannerScreen(
 
                     Spacer(Modifier.height(8.dp))
 
-                    // Favoritos de un toque (REQ-UX-02)
+                    // Favoritos de un toque (REQ-UX-02) + GPS Mi Ubicación
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = BogoColors.TransitBlueSoft,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, BogoColors.TransitBlue),
+                            modifier = Modifier.clickable(onClick = onRequestGpsLocation),
+                        ) {
+                            Text(
+                                text = "⌖ Mi Ubicación GPS",
+                                color = BogoColors.TransitBlue,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
                         for (fav in savedPlaces) {
                             val isDest = destinationId == fav.nodeId
                             Surface(
@@ -395,6 +438,16 @@ fun RoutePlannerScreen(
                                 )
                             }
                         }
+                    }
+
+                    if (gpsStatusMessage != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = gpsStatusMessage,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BogoColors.TransitBlue,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
 
                     Spacer(Modifier.height(6.dp))
@@ -492,6 +545,7 @@ fun RoutePlannerScreen(
                 onLayersChange = onMapLayersChange,
                 onNodeTapped = { /* El mapa ya muestra el detalle del nodo tocado */ },
                 activeIncidents = activeIncidents,
+                userLocation = userGpsLocation,
                 modifier = Modifier.height(335.dp),
             )
         }
@@ -963,42 +1017,52 @@ private fun RouteSummaryCard(
                 )
             }
 
-            // Emisiones CO2 + Comparativa contra ruta convencional "Solo Tiempo"
-            Row(
+            // Emisiones CO2 + Costo Energético COP + Comparativa contra ruta convencional "Solo Tiempo"
+            val routeCostCop = ReportExportFormatter.estimateRouteEnergyCostCop(route, vehicle)
+            val compCostCop = comparison?.let { ReportExportFormatter.estimateRouteEnergyCostCop(it, vehicle) }
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(BogoColors.SurfaceBg)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
-                    text = "${vehicle.vehicleType.shortLabel} · CO₂ est.: ${FormatUtils.dec2(route.co2Kg)} kg",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = BogoColors.TextSecondary,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${vehicle.vehicleType.shortLabel} · Energía ~$${FormatUtils.thousands(routeCostCop)} COP · CO₂ ${FormatUtils.dec2(route.co2Kg)} kg",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BogoColors.Navy,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
                 if (comparison != null && comparison.nodes.map { it.id } != route.nodes.map { it.id }) {
                     val dSafety = route.safetyScore - comparison.safetyScore
                     val dCams = route.totalCameras - comparison.totalCameras
                     val dTime = route.totalDurationMin - comparison.totalDurationMin
+                    val dCop = if (compCostCop != null) compCostCop - routeCostCop else 0
                     val summary = buildString {
                         if (dSafety != 0) append("${if (dSafety > 0) "+" else ""}$dSafety seg · ")
                         if (dCams != 0) append("${if (dCams > 0) "+" else ""}$dCams cam · ")
+                        if (dCop > 200) append("Ahorro $${FormatUtils.thousands(dCop)} COP · ")
                         append("${if (dTime >= 0) "+" else ""}${FormatUtils.dec1(dTime)} min")
                     }
                     Text(
-                        text = "vs Rápida: $summary",
+                        text = "Balance vs Solo Tiempo: $summary",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = BogoColors.Navy,
+                        color = BogoColors.SafeEmerald,
                     )
                 } else {
                     Text(
-                        text = "Costo C(e,t,v): ${FormatUtils.dec1(route.totalGeneralizedCost)}",
+                        text = "Costo generalizado C(e,t,v): ${FormatUtils.dec1(route.totalGeneralizedCost)}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = BogoColors.Navy,
+                        color = BogoColors.TextSecondary,
                     )
                 }
             }
