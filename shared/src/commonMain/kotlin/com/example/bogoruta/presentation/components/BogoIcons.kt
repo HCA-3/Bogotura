@@ -246,6 +246,33 @@ object BogoIcons {
         }
     }
 
+    val Settings: ImageVector by lazy {
+        icon("Settings") {
+            path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(12f, 8.5f)
+                arcTo(3.5f, 3.5f, 0f, true, true, 12f, 15.5f)
+                arcTo(3.5f, 3.5f, 0f, true, true, 12f, 8.5f)
+                close()
+                moveTo(12f, 2.5f)
+                verticalLineTo(5f)
+                moveTo(12f, 19f)
+                verticalLineTo(21.5f)
+                moveTo(2.5f, 12f)
+                horizontalLineTo(5f)
+                moveTo(19f, 12f)
+                horizontalLineTo(21.5f)
+                moveTo(5.3f, 5.3f)
+                lineTo(7.1f, 7.1f)
+                moveTo(16.9f, 16.9f)
+                lineTo(18.7f, 18.7f)
+                moveTo(18.7f, 5.3f)
+                lineTo(16.9f, 7.1f)
+                moveTo(7.1f, 16.9f)
+                lineTo(5.3f, 18.7f)
+            }
+        }
+    }
+
     private inline fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector {
         return ImageVector.Builder(
             name = name,
