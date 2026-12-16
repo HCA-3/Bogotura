@@ -7,6 +7,7 @@ import com.example.bogoruta.domain.usecase.CalculateSmartRouteUseCase
 import com.example.bogoruta.domain.usecase.EvaluatePicoYPlacaUseCase
 import com.example.bogoruta.domain.usecase.GetMobilityCatalogUseCase
 import com.example.bogoruta.domain.usecase.RunCorridorBenchmarkUseCase
+import com.example.bogoruta.presentation.viewmodel.BogoRutaViewModel
 
 /**
  * Contenedor liviano de Inyección de Dependencias (manual DI multiplataforma).
@@ -36,4 +37,11 @@ object AppContainer {
     val getMobilityCatalogUseCase: GetMobilityCatalogUseCase by lazy {
         GetMobilityCatalogUseCase(repository = mobilityRepository)
     }
+
+    fun createBogoRutaViewModel(): BogoRutaViewModel = BogoRutaViewModel(
+        calculateSmartRoute = calculateSmartRouteUseCase,
+        evaluatePicoYPlaca = evaluatePicoYPlacaUseCase,
+        runCorridorBenchmark = runCorridorBenchmarkUseCase,
+        getMobilityCatalog = getMobilityCatalogUseCase,
+    )
 }

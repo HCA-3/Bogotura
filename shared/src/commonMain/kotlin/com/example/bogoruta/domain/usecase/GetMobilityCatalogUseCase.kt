@@ -31,7 +31,27 @@ data class BogotaCatalogSnapshot(
     val localityCrashStats: List<LocalityCrashStat>,
     val cicloviaCorridors: List<CicloviaCorridor>,
     val roadWorksPmt: List<RoadWorkPmt>,
-)
+) {
+    companion object {
+        val EMPTY = BogotaCatalogSnapshot(
+            totalIpatRecords = 0,
+            totalIpatInjured = 0,
+            totalIpatFatal = 0,
+            totalVerifiedDatasets = 0,
+            totalRoutingVariables = 0,
+            nodes = emptyList(),
+            nodesById = emptyMap(),
+            segments = emptyList(),
+            speedCameras = emptyList(),
+            transitStations = emptyList(),
+            trafficSensors = emptyList(),
+            crashHotspots = emptyList(),
+            localityCrashStats = emptyList(),
+            cicloviaCorridors = emptyList(),
+            roadWorksPmt = emptyList(),
+        )
+    }
+}
 
 /**
  * Caso de uso: obtener la instantánea completa del catálogo de movilidad y datos abiertos.

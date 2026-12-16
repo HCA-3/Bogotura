@@ -2,9 +2,13 @@ package com.example.bogoruta.presentation.state
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.bogoruta.domain.model.BsreWeights
+import com.example.bogoruta.domain.model.CorridorBenchmarkItem
+import com.example.bogoruta.domain.model.PicoYPlacaStatus
+import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
+import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
 import com.example.bogoruta.presentation.components.BogoIcons
 import com.example.bogoruta.presentation.components.MapLayerVisibility
 
@@ -29,4 +33,9 @@ data class BogoRutaUiState(
     val useCustomWeights: Boolean = false,
     val customWeights: BsreWeights = RoutingProfile.BALANCED.weights,
     val mapLayers: MapLayerVisibility = MapLayerVisibility(),
+    val catalog: BogotaCatalogSnapshot = BogotaCatalogSnapshot.EMPTY,
+    val activeRoute: RouteResult? = null,
+    val comparisonRoute: RouteResult? = null,
+    val benchmarks: List<CorridorBenchmarkItem> = emptyList(),
+    val picoYPlacaStatus: PicoYPlacaStatus? = null,
 )
