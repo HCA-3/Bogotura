@@ -133,6 +133,7 @@ data class VehicleRouteAssignment(
     val timeOperatingCostCop: Int,
     val tollsCostCop: Int,
     val totalOperatingCostCop: Int,
+    val twoOptDistanceSavedKm: Double = 0.0,
     val isPicoYPlacaBlocked: Boolean,
     val statusNote: String,
 )
@@ -154,4 +155,5 @@ data class FleetOptimizationResult(
     val totalFleetVolumeM3: Double,
     val fleetVolumeUtilizationPct: Int,
     val totalFleetCostCop: Int,
+    val totalTwoOptSavedKm: Double = 0.0,
 )
