@@ -1,4 +1,4 @@
-# Arquitectura Técnica de BogoRuta (Clean Architecture + MVVM + UDF)
+# Arquitectura Técnica de BogoRuta v2.1 (Clean Architecture + MVVM + UDF)
 
 **BogoRuta** implementa **Clean Architecture + MVVM con Flujo Unidireccional de Datos (UDF)** sobre **Kotlin Multiplatform (KMP)** y **Compose Multiplatform**, garantizando separación estricta de responsabilidades, cero fugas entre `presentation` y `data`, y 100% testabilidad de la lógica de negocio.
 
@@ -7,10 +7,10 @@
 ## Flujo de Dependencias (Regla de Oro)
 
 ```text
-[ Presentation (Compose UI + BogoRutaViewModel) ]
+[ Presentation (Compose Material 3 + HybridBogotaMap + BogoRutaViewModel) ]
                        │  onEvent(BogoRutaEvent) / StateFlow<BogoRutaUiState>
                        ▼
-[ Domain (Use Cases + BSRE Engine + Models + BogotaMobilityRepository interface) ]
+[ Domain (6 Use Cases + BSRE Engine + Fleet CVRPTW 2-Opt + Models + Repository interface) ]
                        ▲  implements (Dependency Inversion)
                        │
 [ Data (LocalBogotaMobilityRepository + BogotaOpenDataCatalog + BogotaRoadNetworkData) ]
@@ -19,32 +19,42 @@
 [ Scripts ETL (scripts/etl/etl_bogota_data.py -> Datos Abiertos Bogotá D.C.) ]
 ```
 
-* `presentation/` **nunca** importa `data/`. Toda la información llega a las pantallas vía `BogoRutaUiState` emitido por `BogoRutaViewModel`.
-* `domain/` no depende de Compose ni de fuentes de datos concretas; solo define modelos, motor BSRE, casos de uso e interfaz `BogotaMobilityRepository`.
+* `presentation/` **nunca** importa `data/`. Toda la información llega a las 5 pantallas vía `BogoRutaUiState` emitido por `BogoRutaViewModel`.
+* `domain/` no depende de Compose, OSMDroid ni de fuentes de datos concretas; solo define modelos, motores (`BsreRoutingEngine`, `PicoYPlacaEvaluator`, `FleetCvrpEngine`), 6 casos de uso e interfaz `BogotaMobilityRepository`.
+* `core/platform/` encapsula las capacidades nativas mediante `expect/actual`: persistencia local privada (`SharedPreferences` / `NSUserDefaults`), guía por voz offline (`TextToSpeech` `es-CO`), GPS (`LocationManager`) y exportación nativa (`Intent.ACTION_SEND`).
 * `di/AppContainer.kt` ensambla el grafo de dependencias de forma multiplataforma sin frameworks pesados.
 
 ---
 
-## Estructura de Carpetas del Repositorio
+## Estructura de Carpetas del Repositorio (v2.1)
 
 ```text
 BogoRuta/
-├── androidApp/                                      # Entry point Android (MainActivity, AndroidManifest, recursos)
-├── iosApp/                                          # Entry point iOS (SwiftUI Wrapper -> Shared Framework)
-├── docs/                                            # Documentación técnica y trazabilidad académica
-│   └── arquitectura_bsre.md
+├── androidApp/                                      # Entry point Android (MainActivity, Manifest, Network Sec, R8, íconos)
+├── iosApp/                                          # Entry point iOS (SwiftUI Wrapper -> Shared Framework, AppIcon 1024px)
+├── documentacion/                                   # Documentación integral y manuales en Word (.docx) y PDF (.pdf)
+├── requisitos/                                      # Especificación SRS ISO/IEC/IEEE 29148 & ISO 25010 (Word y PDF)
+├── docs/                                            # Guías Markdown (arquitectura_bsre.md, seguridad.md, assets/)
 ├── scripts/
-│   └── etl/
-│       └── etl_bogota_data.py                       # Capa 1: Pipeline ETL Geoespacial (IDECA, SDM, SIMUR, TM, IDU)
+│   ├── etl/etl_bogota_data.py                       # Capa 1: Pipeline ETL Geoespacial (IDECA, SDM, SIMUR, TM, IDU)
+│   └── docs/                                        # Generadores reproducibles de informes Word y PDF
 └── shared/
     └── src/
         ├── commonMain/kotlin/com/example/bogoruta/
-        │   ├── App.kt                               # Shell Material 3 conectado a BogoRutaViewModel
+        │   ├── App.kt                               # Shell Material 3 (TopBar con logo, 5 pestañas, TTS, Persistencia)
         │   ├── core/
-        │   │   ├── platform/Platform.kt             # Abstracción multiplataforma (expect/actual)
-        │   │   └── util/FormatUtils.kt              # Formateo numérico multiplataforma
+        │   │   ├── platform/
+        │   │   │   ├── Platform.kt
+        │   │   │   └── PlatformServices.kt          # Persistencia, Voz TTS, GPS y Compartir (expect/actual)
+        │   │   ├── security/
+        │   │   │   ├── InputSanitizer.kt
+        │   │   │   ├── PrivacyMasker.kt
+        │   │   │   └── DataIntegrityVerifier.kt
+        │   │   └── util/
+        │   │       ├── FormatUtils.kt
+        │   │       └── ReportExportFormatter.kt     # Costos COP + exportación Manifiesto y Benchmark
         │   ├── di/
-        │   │   └── AppContainer.kt                  # Inyección de dependencias (Repo, Engine, UseCases, ViewModel)
+        │   │   └── AppContainer.kt                  # Inyección de dependencias (Repo, BSRE, CVRPTW, 6 UseCases, VM)
         │   ├── data/
         │   │   ├── datasource/
         │   │   │   ├── BogotaOpenDataCatalog.kt     # 128 cámaras, 152 TM, 30 hotspots IPAT, 20 CGT, 16 Ciclovía
@@ -53,42 +63,55 @@ BogoRuta/
         │   │       └── LocalBogotaMobilityRepository.kt
         │   ├── domain/
         │   │   ├── model/
-        │   │   │   ├── GeoModels.kt                 # Entidades geoespaciales WGS84
-        │   │   │   ├── RoadNetworkModels.kt         # Topología de grafo (nodos y arcos)
-        │   │   │   └── RoutingModels.kt             # Perfiles, pesos BSRE, escenarios y resultados
+        │   │   │   ├── GeoModels.kt
+        │   │   │   ├── RoadNetworkModels.kt
+        │   │   │   ├── RoutingModels.kt
+        │   │   │   └── OperationalModels.kt         # Incidentes ciudadanos, Favoritos y Flota CVRPTW 2D
         │   │   ├── repository/
-        │   │   │   └── BogotaMobilityRepository.kt  # Contrato de dominio (Dependency Inversion)
+        │   │   │   └── BogotaMobilityRepository.kt
         │   │   ├── engine/
-        │   │   │   ├── BsreRoutingEngine.kt         # Motor Dijkstra multicriterio + curva BPR
-        │   │   │   └── PicoYPlacaEvaluator.kt       # Reglas normativas SDM Bogotá
+        │   │   │   ├── BsreRoutingEngine.kt         # Motor Dijkstra multicriterio + curva BPR + incidentes
+        │   │   │   ├── FleetCvrpEngine.kt           # Motor CVRPTW (kg + m³ + ventanas + COP) + 2-Opt
+        │   │   │   └── PicoYPlacaEvaluator.kt
         │   │   └── usecase/
         │   │       ├── CalculateSmartRouteUseCase.kt
         │   │       ├── EvaluatePicoYPlacaUseCase.kt
         │   │       ├── GetMobilityCatalogUseCase.kt
-        │   │       └── RunCorridorBenchmarkUseCase.kt
+        │   │       ├── OptimizeFleetUseCase.kt
+        │   │       ├── RunCorridorBenchmarkUseCase.kt
+        │   │       └── RunSecurityAuditUseCase.kt
         │   └── presentation/
         │       ├── state/
-        │       │   ├── BogoRutaEvent.kt             # Eventos UDF sellados
-        │       │   └── BogoRutaUiState.kt           # Estado inmutable unificado
+        │       │   ├── BogoRutaEvent.kt
+        │       │   └── BogoRutaUiState.kt
         │       ├── viewmodel/
-        │       │   └── BogoRutaViewModel.kt         # ViewModel multiplataforma con StateFlow
+        │       │   └── BogoRutaViewModel.kt
         │       ├── theme/BogoRutaTheme.kt
         │       ├── components/
         │       │   ├── BogoIcons.kt
-        │       │   └── BogotaVectorMap.kt
+        │       │   ├── BogotaVectorMap.kt           # Mapa vectorial offline con soporte multi-flota
+        │       │   └── HybridBogotaMap.kt           # Mapa híbrido expect/actual (OSM Real + Vectorial)
         │       └── features/
-        │           ├── routes/RoutePlannerScreen.kt
+        │           ├── routes/RoutePlannerScreen.kt # Map-First + Conducción Activa + Voz + GPS + Reportes
+        │           ├── fleet/FleetCoordinatorScreen.kt # Flota CVRPTW + mapa multi-color + Compartir Manifiesto
         │           ├── opendata/OpenDataExplorerScreen.kt
         │           ├── vehicle/VehiclePicoYPlacaScreen.kt
         │           └── enginelab/BsreEngineLabScreen.kt
-        ├── androidMain/kotlin/com/example/bogoruta/core/platform/Platform.android.kt
+        ├── androidMain/kotlin/com/example/bogoruta/
+        │   ├── core/platform/Platform.android.kt
+        │   ├── core/platform/PlatformServices.android.kt
+        │   └── presentation/components/HybridBogotaMap.android.kt (OSMDroid HTTPS + Auto-Zoom + GPS)
         ├── iosMain/kotlin/com/example/bogoruta/
         │   ├── MainViewController.kt
-        │   └── core/platform/Platform.ios.kt
+        │   ├── core/platform/Platform.ios.kt
+        │   ├── core/platform/PlatformServices.ios.kt
+        │   └── presentation/components/HybridBogotaMap.ios.kt
         └── commonTest/kotlin/com/example/bogoruta/
+            ├── core/security/SecurityHardeningTest.kt
             ├── data/repository/BogotaMobilityRepositoryTest.kt
             ├── domain/engine/
             │   ├── BsreRoutingEngineTest.kt
+            │   ├── FleetAndIncidentsTest.kt
             │   └── PicoYPlacaEvaluatorTest.kt
             └── presentation/viewmodel/BogoRutaViewModelTest.kt
 ```
