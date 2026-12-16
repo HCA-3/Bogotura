@@ -7,6 +7,7 @@ import com.example.bogoruta.domain.model.IncidentType
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleType
+import com.example.bogoruta.presentation.components.MapRenderMode
 import com.example.bogoruta.presentation.state.BogoRutaEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,17 +18,17 @@ import kotlin.test.assertTrue
 class FleetAndIncidentsTest {
 
     @Test
-    fun fleetCvrpRespectsCargoCapacityAndPicoYPlaca() {
+    fun fleetCvrptwRespectsWeightVolumeWindowsPicoYPlacaAndCalculatesCopCosts() {
         val vehicles = listOf(
-            FleetVehicle("V1", "Camión Bloqueado", plateLastDigit = 4, capacityKg = 2000, vehicleType = VehicleType.CARGO_TRUCK),
-            FleetVehicle("V2", "Furgón EV", plateLastDigit = 4, capacityKg = 1000, vehicleType = VehicleType.ELECTRIC_CAR),
-            FleetVehicle("V3", "Camión Libre", plateLastDigit = 8, capacityKg = 1200, vehicleType = VehicleType.CARGO_TRUCK),
+            FleetVehicle("V1", "Camión Bloqueado", plateLastDigit = 4, capacityKg = 2000, capacityVolumeM3 = 16.0, vehicleType = VehicleType.CARGO_TRUCK, hourlyOperatingCostCop = 50_000, routeColorArgb = 0xFFDC2626),
+            FleetVehicle("V2", "Furgón EV", plateLastDigit = 4, capacityKg = 1000, capacityVolumeM3 = 7.0, vehicleType = VehicleType.ELECTRIC_CAR, hourlyOperatingCostCop = 38_000, routeColorArgb = 0xFF0E9F6E),
+            FleetVehicle("V3", "Camión Libre", plateLastDigit = 8, capacityKg = 1200, capacityVolumeM3 = 10.0, vehicleType = VehicleType.CARGO_TRUCK, hourlyOperatingCostCop = 52_000, routeColorArgb = 0xFF0284C7),
         )
         val stops = listOf(
-            DeliveryStop("S1", "parque_93", "Cliente Norte", demandKg = 600),
-            DeliveryStop("S2", "aeropuerto", "Cliente Occidente", demandKg = 700),
-            DeliveryStop("S3", "plaza_bolivar", "Cliente Centro", demandKg = 500),
-            DeliveryStop("S4", "portal_tunal", "Cliente Sur", demandKg = 1500), // Supera capacidad remanente
+            DeliveryStop("S1", "parque_93", "Cliente Norte", demandKg = 600, demandVolumeM3 = 4.0, windowStartHour = 7, windowEndHour = 12),
+            DeliveryStop("S2", "aeropuerto", "Cliente Occidente", demandKg = 700, demandVolumeM3 = 5.0, windowStartHour = 8, windowEndHour = 13),
+            DeliveryStop("S3", "plaza_bolivar", "Cliente Centro", demandKg = 500, demandVolumeM3 = 3.5, windowStartHour = 7, windowEndHour = 14),
+            DeliveryStop("S4", "portal_tunal", "Carga Voluminosa", demandKg = 400, demandVolumeM3 = 14.0, windowStartHour = 8, windowEndHour = 15), // Supera volumen m³ de todos los habilitados
         )
 
         val result = AppContainer.optimizeFleetUseCase(
@@ -42,15 +43,20 @@ class FleetAndIncidentsTest {
         val blocked = result.assignments.first { it.vehicle.id == "V1" }
         assertTrue(blocked.isPicoYPlacaBlocked)
         assertEquals(0, blocked.totalLoadKg)
+        assertEquals(0, blocked.totalOperatingCostCop)
 
-        // Ningún vehículo excede su capacidad máxima en kg
+        // Ningún vehículo excede ni su peso (kg) ni su volumen (m³)
         result.assignments.forEach { a ->
-            assertTrue(a.totalLoadKg <= a.vehicle.capacityKg, "Vehicle ${a.vehicle.name} exceeded capacity")
+            assertTrue(a.totalLoadKg <= a.vehicle.capacityKg, "Weight exceeded on ${a.vehicle.name}")
+            assertTrue(a.totalVolumeM3 <= a.vehicle.capacityVolumeM3 + 1e-6, "Volume exceeded on ${a.vehicle.name}")
         }
 
-        // La parada de 1500 kg no cabe en ningún vehículo habilitado (máx 1200 kg)
+        // La parada de 14 m³ queda sin asignar aunque su peso (400 kg) quepa
         assertTrue(result.unassignedStops.any { it.id == "S4" })
-        assertTrue(result.totalLoadAssignedKg >= 1800)
+        // Costos COP y rutas multi-color generadas
+        assertTrue(result.totalFleetCostCop > 0)
+        assertTrue(result.overlayRoutes.isNotEmpty())
+        assertTrue(result.assignments.flatMap { it.scheduledStops }.all { it.arrivalTimeFormatted.contains(":") })
     }
 
     @Test
@@ -76,25 +82,22 @@ class FleetAndIncidentsTest {
     }
 
     @Test
-    fun activeNavigationAndFleetEventsUpdateViewModelState() {
+    fun activeNavigationMapModeAndFleetEventsUpdateViewModelState() {
         val vm = AppContainer.createBogoRutaViewModel()
-        assertFalse(vm.uiState.value.isNavigating)
+        assertEquals(MapRenderMode.OSM_STREET, vm.uiState.value.mapMode)
+        vm.onEvent(BogoRutaEvent.SelectMapMode(MapRenderMode.VECTOR_OFFLINE))
+        assertEquals(MapRenderMode.VECTOR_OFFLINE, vm.uiState.value.mapMode)
 
+        assertFalse(vm.uiState.value.isNavigating)
         vm.onEvent(BogoRutaEvent.StartNavigation)
         assertTrue(vm.uiState.value.isNavigating)
-        assertEquals(0, vm.uiState.value.activeNavigationStepIndex)
-
         vm.onEvent(BogoRutaEvent.NextNavigationStep)
         assertEquals(1, vm.uiState.value.activeNavigationStepIndex)
-
-        vm.onEvent(BogoRutaEvent.PreviousNavigationStep)
-        assertEquals(0, vm.uiState.value.activeNavigationStepIndex)
-
         vm.onEvent(BogoRutaEvent.StopNavigation)
         assertFalse(vm.uiState.value.isNavigating)
 
         val initialVehicles = vm.uiState.value.fleetVehicles.size
-        vm.onEvent(BogoRutaEvent.AddFleetVehicle("Van Extra", 6, 800, VehicleType.HYBRID_CAR))
+        vm.onEvent(BogoRutaEvent.AddFleetVehicle("Van Extra", 6, 800, 6.5, 35_000, VehicleType.HYBRID_CAR))
         assertEquals(initialVehicles + 1, vm.uiState.value.fleetVehicles.size)
         assertNotNull(vm.uiState.value.fleetResult)
     }

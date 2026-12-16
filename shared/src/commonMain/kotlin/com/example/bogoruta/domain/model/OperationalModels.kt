@@ -63,54 +63,95 @@ data class SavedPlace(
 )
 
 /**
- * Vehículo perteneciente a una flota logística con capacidad de almacenamiento en kilogramos (CVRP).
+ * Vehículo de flota logística con capacidad 2D (peso kg + volumen m³),
+ * tarifa horaria en COP y color distintivo para trazado en mapa.
  */
 data class FleetVehicle(
     val id: String,
     val name: String,
     val plateLastDigit: Int,
     val capacityKg: Int,
+    val capacityVolumeM3: Double = 10.0,
     val vehicleType: VehicleType = VehicleType.CARGO_TRUCK,
     val hasPicoYPlacaSolidario: Boolean = false,
+    val hourlyOperatingCostCop: Int = 42_000,
+    val routeColorArgb: Long = 0xFF0A1D37,
 )
 
 /**
- * Parada de entrega o recolección en Bogotá con demanda de carga en kilogramos.
+ * Parada de entrega en Bogotá con demanda 2D (kg + m³) y ventana horaria [windowStartHour..windowEndHour].
  */
 data class DeliveryStop(
     val id: String,
     val nodeId: String,
     val clientName: String,
     val demandKg: Int,
+    val demandVolumeM3: Double = 1.5,
+    val windowStartHour: Int = 7,
+    val windowEndHour: Int = 18,
+    val serviceMinutes: Int = 15,
 )
 
 /**
- * Asignación de entregas y rutas BSRE calculadas para un vehículo específico de la flota.
+ * Programación horaria estimada para una entrega asignada a un vehículo.
+ */
+data class ScheduledStop(
+    val stop: DeliveryStop,
+    val arrivalTimeFormatted: String,
+    val departureTimeFormatted: String,
+    val withinTimeWindow: Boolean,
+    val waitMinutes: Int,
+)
+
+/**
+ * Trazado de ruta de un vehículo de flota listo para dibujarse en color propio sobre el mapa.
+ */
+data class FleetMapOverlayRoute(
+    val vehicleId: String,
+    val vehicleName: String,
+    val colorArgb: Long,
+    val nodes: List<RoadNode>,
+)
+
+/**
+ * Asignación completa CVRPTW (capacidad kg + m³, ventanas horarias y costo operativo en COP).
  */
 data class VehicleRouteAssignment(
     val vehicle: FleetVehicle,
     val depotNode: RoadNode,
     val assignedStops: List<DeliveryStop>,
+    val scheduledStops: List<ScheduledStop>,
     val legs: List<RouteResult>,
     val totalLoadKg: Int,
     val capacityUtilizationPct: Int,
+    val totalVolumeM3: Double,
+    val volumeUtilizationPct: Int,
     val totalDistanceKm: Double,
     val totalDurationMin: Double,
     val totalCo2Kg: Double,
+    val energyCostCop: Int,
+    val timeOperatingCostCop: Int,
+    val tollsCostCop: Int,
+    val totalOperatingCostCop: Int,
     val isPicoYPlacaBlocked: Boolean,
     val statusNote: String,
 )
 
 /**
- * Resultado consolidado del optimizador de flota multi-vehículo con capacidad (CVRP + BSRE).
+ * Resultado consolidado del optimizador de flota CVRPTW + BSRE.
  */
 data class FleetOptimizationResult(
     val depotNode: RoadNode,
     val assignments: List<VehicleRouteAssignment>,
     val unassignedStops: List<DeliveryStop>,
+    val overlayRoutes: List<FleetMapOverlayRoute>,
     val totalDistanceKm: Double,
     val totalDurationMin: Double,
     val totalLoadAssignedKg: Int,
     val totalFleetCapacityKg: Int,
     val fleetUtilizationPct: Int,
+    val totalVolumeAssignedM3: Double,
+    val totalFleetVolumeM3: Double,
+    val fleetVolumeUtilizationPct: Int,
+    val totalFleetCostCop: Int,
 )
