@@ -1,4 +1,4 @@
-# Arquitectura Técnica de BogoRuta v2.1 (Clean Architecture + MVVM + UDF)
+# Arquitectura Técnica de BogoRuta v3.1 (Clean Architecture + MVVM + UDF)
 
 **BogoRuta** implementa **Clean Architecture + MVVM con Flujo Unidireccional de Datos (UDF)** sobre **Kotlin Multiplatform (KMP)** y **Compose Multiplatform**, garantizando separación estricta de responsabilidades, cero fugas entre `presentation` y `data`, y 100% testabilidad de la lógica de negocio.
 
@@ -21,12 +21,14 @@
 
 * `presentation/` **nunca** importa `data/`. Toda la información llega a las 5 pantallas vía `BogoRutaUiState` emitido por `BogoRutaViewModel`.
 * `domain/` no depende de Compose, OSMDroid ni de fuentes de datos concretas; solo define modelos, motores (`BsreRoutingEngine`, `PicoYPlacaEvaluator`, `FleetCvrpEngine`), 6 casos de uso e interfaz `BogotaMobilityRepository`.
-* `core/platform/` encapsula las capacidades nativas mediante `expect/actual`: persistencia local privada (`SharedPreferences` / `NSUserDefaults`), guía por voz offline (`TextToSpeech` `es-CO`), GPS (`LocationManager`) y exportación nativa (`Intent.ACTION_SEND`).
+* `core/network/` encapsula los servicios externos estrictamente sobre **HTTPS** (`BogotaStreetServices`): geometría vial real sobre calles vía **OSRM** (`router.project-osrm.org`) y búsqueda puntual de direcciones reales de Bogotá vía **Nominatim** (`nominatim.openstreetmap.org`) con respaldo offline transparente.
+* `core/i18n/` y `core/preferences/` proveen internacionalización reactiva (`CompositionLocalProvider` con `LocalBogoStrings`) para **detección del sistema + los 5 idiomas principales** (`Español`, `English`, `Português`, `Français`, `Deutsch`), **4 modos de tema Material 3** (`Sistema`, `Claro`, `Oscuro`, `Alto Contraste WCAG AAA`) y metadatos legales/académicos versionados (`v3.1`).
+* `core/platform/` encapsula las capacidades nativas mediante `expect/actual`: persistencia local privada completa (`PersistenceCodec` + `SharedPreferences` / `NSUserDefaults` para preferencias, flotas, entregas, incidentes, tema, idioma y consentimiento legal), guía por voz offline multi-idioma (`TextToSpeech` sincronizado con el idioma activo), GPS puntual y **seguimiento GPS continuo** (`LocationListener`) en Modo Conducción Activa, y exportación nativa (`Intent.ACTION_SEND`).
 * `di/AppContainer.kt` ensambla el grafo de dependencias de forma multiplataforma sin frameworks pesados.
 
 ---
 
-## Estructura de Carpetas del Repositorio (v2.1)
+## Estructura de Carpetas del Repositorio (v3.1)
 
 ```text
 BogoRuta/
@@ -41,11 +43,15 @@ BogoRuta/
 └── shared/
     └── src/
         ├── commonMain/kotlin/com/example/bogoruta/
-        │   ├── App.kt                               # Shell Material 3 (TopBar con logo, 5 pestañas, TTS, Persistencia)
+        │   ├── App.kt                               # Shell Material 3 (TopBar, 5 pestañas, Onboarding legal, Settings, GPS continuo, TTS)
         │   ├── core/
+        │   │   ├── i18n/BogoStrings.kt              # Diccionario reactivo 5 idiomas + detección de sistema (ES/EN/PT/FR/DE)
+        │   │   ├── preferences/AppPreferences.kt    # AppThemeMode (4 modos), AppLanguage y LegalMetadata (v3.1)
+        │   │   ├── network/BogotaStreetServices.kt  # OSRM geometría vial + Nominatim geocodificador Bogotá (HTTPS)
         │   │   ├── platform/
         │   │   │   ├── Platform.kt
-        │   │   │   └── PlatformServices.kt          # Persistencia, Voz TTS, GPS y Compartir (expect/actual)
+        │   │   │   ├── PersistenceCodec.kt          # Serializador local para flotas, entregas e incidentes
+        │   │   │   └── PlatformServices.kt          # Persistencia, Locale, Voz TTS multi-idioma, GPS continuo y Compartir
         │   │   ├── security/
         │   │   │   ├── InputSanitizer.kt
         │   │   │   ├── PrivacyMasker.kt
@@ -86,23 +92,28 @@ BogoRuta/
         │       │   └── BogoRutaUiState.kt
         │       ├── viewmodel/
         │       │   └── BogoRutaViewModel.kt
-        │       ├── theme/BogoRutaTheme.kt
+        │       ├── theme/BogoRutaTheme.kt           # 4 esquemas Material 3 (Sistema, Claro, Oscuro, Alto Contraste)
         │       ├── components/
         │       │   ├── BogoIcons.kt
         │       │   ├── BogotaVectorMap.kt           # Mapa vectorial offline con soporte multi-flota
-        │       │   └── HybridBogotaMap.kt           # Mapa híbrido expect/actual (OSM Real + Vectorial)
+        │       │   ├── HybridBogotaMap.kt           # Mapa híbrido expect/actual (OSM + OSRM Real + Vectorial)
+        │       │   ├── LegalAndAuthorsContent.kt    # Términos Ley 1581, Autores U. Católica y Atribuciones ODbL
+        │       │   ├── OnboardingOverlay.kt         # Arranque inicial obligatorio (Autores + T&C opt-in + Setup vehículo)
+        │       │   └── SettingsDialog.kt            # Panel centralizado de Temas, 5 Idiomas + Sistema, Privacidad y Legal
         │       └── features/
-        │           ├── routes/RoutePlannerScreen.kt # Map-First + Conducción Activa + Voz + GPS + Reportes
-        │           ├── fleet/FleetCoordinatorScreen.kt # Flota CVRPTW + mapa multi-color + Compartir Manifiesto
+        │           ├── routes/RoutePlannerScreen.kt # Map-First + Nominatim + Conducción GPS continuo + Voz + Reportes
+        │           ├── fleet/FleetCoordinatorScreen.kt # Flota CVRPTW + mapa OSRM multi-color + filtro vehículo + Compartir
         │           ├── opendata/OpenDataExplorerScreen.kt
         │           ├── vehicle/VehiclePicoYPlacaScreen.kt
         │           └── enginelab/BsreEngineLabScreen.kt
         ├── androidMain/kotlin/com/example/bogoruta/
+        │   ├── core/network/BogotaStreetServices.android.kt (OSRM + Nominatim sobre HTTPS)
         │   ├── core/platform/Platform.android.kt
         │   ├── core/platform/PlatformServices.android.kt
-        │   └── presentation/components/HybridBogotaMap.android.kt (OSMDroid HTTPS + Auto-Zoom + GPS)
+        │   └── presentation/components/HybridBogotaMap.android.kt (OSMDroid + OSRM HTTPS + Auto-Zoom + GPS)
         ├── iosMain/kotlin/com/example/bogoruta/
         │   ├── MainViewController.kt
+        │   ├── core/network/BogotaStreetServices.ios.kt
         │   ├── core/platform/Platform.ios.kt
         │   ├── core/platform/PlatformServices.ios.kt
         │   └── presentation/components/HybridBogotaMap.ios.kt
@@ -113,5 +124,8 @@ BogoRuta/
             │   ├── BsreRoutingEngineTest.kt
             │   ├── FleetAndIncidentsTest.kt
             │   └── PicoYPlacaEvaluatorTest.kt
-            └── presentation/viewmodel/BogoRutaViewModelTest.kt
+            └── presentation/viewmodel/
+                ├── BogoRutaViewModelTest.kt
+                ├── BogoRutaV3FunctionalTest.kt
+                └── BogoRutaPreferencesAndLegalTest.kt
 ```
