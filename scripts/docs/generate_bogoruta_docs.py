@@ -59,14 +59,14 @@ def generate_diagrams():
     ax.axis("off")
     fig.patch.set_facecolor("#FFFFFF")
 
-    ax.text(5.0, 5.9, "Arquitectura Clean Architecture + MVVM + UDF — BogoRuta (KMP)",
+    ax.text(5.0, 5.9, "Arquitectura Clean Architecture + MVVM + UDF — BogoRuta v3.1 (KMP)",
             ha="center", va="center", fontsize=12.5, fontweight="bold", color="#0A1D37")
 
     boxes = [
         (0.5, 4.35, 9.0, 1.15, "#0A1D37", "#FFFFFF",
-         "CAPA DE PRESENTACIÓN (Compose Multiplatform · Android & iOS · 5 Pestañas)",
-         "App.kt  |  RoutePlannerScreen (Map-First + Conducción)  |  FleetCoordinatorScreen (CVRPTW)  |  OpenData  |  Vehículo  |  Motor\n"
-         "HybridBogotaMap (OSMDroid HTTPS + Auto-Zoom + Vectorial Offline)  |  BogoRutaViewModel (StateFlow + BogoRutaEvent)"),
+         "CAPA DE PRESENTACIÓN (Compose Multiplatform · Android & iOS · 5 Pestañas + Onboarding + Ajustes)",
+         "App.kt  |  RoutePlanner (OSRM + Nominatim + GPS continuo)  |  Fleet (CVRPTW + Filtro)  |  OpenData  |  Vehículo  |  Motor\n"
+         "HybridBogotaMap (OSM + OSRM HTTPS + Vectorial)  |  Onboarding Legal (T&C/Autores)  |  Settings (4 Temas + 5 Idiomas)"),
         (0.5, 2.75, 9.0, 1.15, "#143159", "#FFFFFF",
          "CAPA DE DOMINIO (Reglas de Negocio Puras — Sin Dependencias de UI ni Almacenamiento)",
          "6 Use Cases: CalculateSmartRoute · OptimizeFleet · EvaluatePicoYPlaca · RunCorridorBenchmark · GetCatalog · RunSecurityAudit\n"
@@ -77,9 +77,9 @@ def generate_diagrams():
          "128 Cámaras SDM · 152 Est. TM · 30 Hotspots IPAT · 20 CGT · 16 Ciclovía · 44 Nodos / 158 Arcos"),
         (6.6, 1.15, 2.9, 1.15, "#F5A623", "#0A1D37",
          "TRANSVERSAL (Core & DI)",
-         "di/AppContainer.kt\n"
-         "PlatformServices (Prefs/GPS/TTS/Share)\n"
-         "core/security/ & ReportExportFormatter"),
+         "di/AppContainer.kt · core/i18n (5+Sys)\n"
+         "core/network (OSRM + Nominatim HTTPS)\n"
+         "PlatformServices (Prefs/GPS/TTS/Share)"),
         (0.5, 0.12, 9.0, 0.68, "#E2E8F0", "#0A1D37",
          "CAPA 1 — PIPELINE ETL GEOESPACIAL (scripts/etl/etl_bogota_data.py)",
          "19 Bases Oficiales Depuradas: IDECA (POT 555/2021) · SDM IPAT (199.143 registros) · SIMUR · TransMilenio · IDU · IDRD · ANSV"),
@@ -461,7 +461,7 @@ def build_document():
 
     doc = docx.Document()
     doc.core_properties.title = "BogoRuta — Documentación Técnica Integral y Manuales de Uso"
-    doc.core_properties.author = "David Castelblanco"
+    doc.core_properties.author = "David Santiago Castelblanco Artunduaga"
     doc.core_properties.subject = "Motor de Ruteo Inteligente Multicriterio para Bogotá D.C. (BSRE)"
 
     for section in doc.sections:
@@ -474,7 +474,7 @@ def build_document():
         # Header páginas internas
         hdr = section.header.paragraphs[0]
         hdr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        rh = hdr.add_run("BogoRuta v2.1 · Documentación Técnica Integral y Manuales de Uso · Bogotá D.C.")
+        rh = hdr.add_run("BogoRuta v3.1 · Documentación Técnica Integral y Manuales de Uso · Bogotá D.C.")
         rh.font.name = "Calibri"
         rh.font.size = Pt(8.2)
         rh.font.color.rgb = RGB_MUTED
@@ -558,10 +558,11 @@ def build_document():
         ["Campo de Control Documental", "Especificación Oficial"],
         [
             ("Nombre de la Aplicación", "BogoRuta — Ruteo Inteligente Multicriterio para Bogotá D.C."),
-            ("Autor / Investigador", "David Castelblanco"),
-            ("Institución Académica", "Universidad Católica de Colombia — Programa de Ingeniería Industrial"),
-            ("Versión del Software", "v2.1.0 (Kotlin 2.5.0 · Compose Multiplatform 1.13.0 · OSMDroid 6.1.20 · AGP 9.5.3 · Android API 29–37)"),
-            ("Patrón Arquitectónico", "Clean Architecture + MVVM + Unidirectional Data Flow (UDF) + DI Manual + PlatformServices"),
+            ("Autor / Investigador", "David Santiago Castelblanco Artunduaga (dscastelblanco57@ucatolica.edu.co)"),
+            ("Directora / Docente Asesora", "Ing. Francy Rocío Castellanos Oviedo, M.Sc. (frcastellanos@ucatolica.edu.co)"),
+            ("Institución Académica", "Universidad Católica de Colombia — Facultad de Ingeniería · Programa de Ingeniería Industrial"),
+            ("Versión del Software", "v3.1.0 (Kotlin 2.5.0 · Compose Multiplatform 1.13.0 · OSMDroid 6.1.20 · OSRM/Nominatim HTTPS · Android API 29–37)"),
+            ("Patrón Arquitectónico", "Clean Architecture + MVVM + UDF + DI Manual + i18n (5 idiomas + Sistema) + PlatformServices"),
             ("Estándares de Seguridad", "OWASP MASVS (Network, Storage, Resilience) + Ley 1581 de 2012 (Habeas Data Colombia)"),
             ("Fuentes de Datos Oficiales", "19 Bases Depuradas · 45 Variables Maestras (IDECA, SDM IPAT, SIMUR, TransMilenio, IDU, IDRD, ANSV, OSM)"),
             ("Repositorio GitHub Oficial", "https://github.com/HCA-3/Bogotura.git (Rama principal: main)"),
@@ -630,25 +631,28 @@ def build_document():
         "ni API Keys comerciales, integrando directamente las capas de datos abiertos depuradas de Bogotá D.C.",
     )
 
-    add_h2(doc, "1.1 Alcance Funcional Actual (Versión 2.1)")
-    add_bullet(doc, "Ruteo multicriterio BSRE y Modo Conducción Activa: ",
-               "Calcula rutas óptimas entre 44 nodos estratégicos y 158 arcos dirigidos de Bogotá bajo 6 perfiles, calibrador de pesos en vivo, botón GPS 'Mi Ubicación', favoritos de 1 toque, reportes ciudadanos en vivo y guía por voz offline en español Colombia (es-CO).")
+    add_h2(doc, "1.1 Alcance Funcional Actual (Versión 3.1)")
+    add_bullet(doc, "Ruteo multicriterio BSRE, Calles Reales (OSRM) y Direcciones (Nominatim): ",
+               "Calcula rutas óptimas entre 44 nodos estratégicos y 158 arcos dirigidos bajo 6 perfiles y calibrador de pesos en vivo; traza polilíneas reales siguiendo las calles de Bogotá vía OSRM HTTPS y busca direcciones exactas vía Nominatim HTTPS con respaldo offline.")
+    add_bullet(doc, "Modo Conducción Activa con GPS Continuo y Voz Multi-Idioma: ",
+               "Seguimiento GPS en vivo (LocationListener) que avanza automáticamente maniobras (< 220 m), recalcula la ruta ante desvíos (> 650 m) y lee instrucciones/alertas por voz offline (TextToSpeech) sincronizada con el idioma activo.")
     add_bullet(doc, "Mapa Híbrido (OpenStreetMap Real HTTPS + Vectorial Offline): ",
-               "Renderiza calles reales de Bogotá mediante OSMDroid sobre HTTPS con auto-zoom automático a la ruta/flota y conmutador en 1 toque al mapa vectorial offline con 6 capas geoespaciales.")
-    add_bullet(doc, "Coordinador de Flotas Multi-Vehículo (CVRPTW + 2-Opt): ",
-               "Asigna múltiples pedidos con capacidad dual (peso en kg y volumen en m³), ventanas horarias de entrega, bloqueo automático por Pico y Placa, búsqueda local 2-Opt, cálculo de costo operativo en pesos colombianos (COP), trazado multi-color en el mapa y exportación de manifiesto.")
-    add_bullet(doc, "Observatorio de Datos Abiertos y Persistencia Local: ",
-               "Explorador sobre 128 Cámaras Salvavidas SDM, ranking y 30 hotspots de 199.143 siniestros IPAT, 152 estaciones TransMilenio, 8 obras PMT, 16 Ciclovías y 20 sensores CGT, con guardado automático de preferencias en el dispositivo.")
-    add_bullet(doc, "Seguridad y Privacidad por Diseño: ",
-               "Cumplimiento OWASP MASVS en Android, sanitización defensiva, auditoría runtime 4/4 OK y Modo Privacidad alineado con la Ley 1581 de 2012.")
+               "Renderiza calles reales de Bogotá mediante OSMDroid sobre HTTPS con auto-zoom inteligente y conmutador en 1 toque al mapa vectorial offline con 6 capas geoespaciales.")
+    add_bullet(doc, "Coordinador de Flotas Multi-Vehículo (CVRPTW + 2-Opt + Filtro Visual): ",
+               "Asigna pedidos con capacidad 2D (kg y m³), ventanas horarias, bloqueo por Pico y Placa, búsqueda local 2-Opt, costos en COP, trazado multi-color sobre calles reales con filtro interactivo por vehículo y exportación de manifiesto.")
+    add_bullet(doc, "Arranque Legal (T&C + Autores), 4 Temas y 5 Idiomas + Sistema: ",
+               "Pantalla inicial obligatoria con créditos académicos, Términos y Condiciones, Política de Privacidad (Ley 1581 opt-in) y atribuciones OpenStreetMap ODbL; panel centralizado de Ajustes con 4 temas (Sistema, Claro, Oscuro, Alto Contraste WCAG AAA) y 5 idiomas principales (Español, English, Português, Français, Deutsch) + detección automática del sistema.")
+    add_bullet(doc, "Persistencia Local Completa y Seguridad OWASP MASVS: ",
+               "Guarda localmente preferencias, tema, idioma, aceptación legal versionada, flota personalizada, pedidos e incidentes ciudadanos; cumplimiento OWASP MASVS, auditoría runtime 4/4 OK y Modo Privacidad Ley 1581.")
 
     add_callout(
         doc,
-        "EVOLUCIÓN v2.1 — FLOTAS CVRPTW, MAPA HÍBRIDO OSM Y EXPERIENCIA EN CALLE",
-        "En la versión 2.1 BogoRuta integra completamente la coordinación de flotas multi-vehículo con capacidad "
-        "de almacenamiento 2D (kg + m³), ventanas horarias, optimización local 2-Opt y costos en COP, junto con "
-        "OpenStreetMap callejero real (HTTPS), GPS 'Mi Ubicación', guía por voz offline (es-CO), persistencia local, "
-        "exportación compartible e ícono oficial de BogoRuta listo en el APK instalable para Android.",
+        "EVOLUCIÓN v3.1 — FUNCIONALIDAD EN CALLE, LEGALIDAD LEY 1581, 4 TEMAS Y 5 IDIOMAS",
+        "En la versión 3.1 BogoRuta alcanza madurez operativa completa en celular Android: trazado sobre calles reales "
+        "(OSRM HTTPS), búsqueda de direcciones reales (Nominatim HTTPS), GPS continuo con auto-avance y recálculo "
+        "automático, persistencia local integral (flota, pedidos, incidentes, tema, idioma y consentimiento legal), "
+        "pantalla inicial obligatoria de Autores y Términos/Condiciones (Ley 1581 + ODbL), panel de Configuración con "
+        "4 temas Material 3 (Sistema/Claro/Oscuro/Alto Contraste) y los 5 idiomas principales + Sistema con voz TTS.",
         border_hex=HEX_EMERALD,
         bg_hex=HEX_EMERALD_SOFT,
     )
@@ -916,11 +920,11 @@ def build_document():
         "para planificar desplazamientos más seguros, legales, económicos y eficientes en Bogotá D.C.",
     )
 
-    add_h2(doc, "8.1 Barra Superior y Navegación Principal")
-    add_bullet(doc, "Identidad BogoRuta: ", "En la parte superior se muestra el logotipo y subtítulo de la app sobre fondo azul marino.")
-    add_bullet(doc, "Insignia Interactiva de Pico y Placa: ", "Píldora de color verde ('Libre · 4') cuando puedes circular, o roja ('PyP · Placa 4') cuando tu placa tiene restricción activa. Al tocarla te lleva directamente a la pestaña Vehículo.")
-    add_bullet(doc, "Selector Claro / Oscuro: ", "Botón en la esquina superior derecha que alterna al instante entre el tema diurno (Claro) y el tema nocturno (Oscuro) para conducción de noche.")
-    add_bullet(doc, "Barra de Navegación Inferior (5 pestañas): ", "Rutas (mapa híbrido y conducción activa), Flota (coordinador CVRPTW multi-vehículo), Datos (observatorio abierto), Vehículo (placa, energía y privacidad) y Motor (laboratorio BSRE y auditoría).")
+    add_h2(doc, "8.1 Arranque Inicial (Autores y Términos), Barra Superior y Ajustes")
+    add_bullet(doc, "Pantalla Inicial Obligatoria (Paso 1 — Autores y T&C): ", "Al abrir BogoRuta por primera vez se presentan los autores del proyecto (David Santiago Castelblanco Artunduaga y la asesora Ing. Francy Rocío Castellanos Oviedo, Universidad Católica de Colombia), los Términos y Condiciones, la Política de Privacidad (Ley 1581 de 2012) y las atribuciones OpenStreetMap ODbL. Puedes elegir idioma y tema desde la parte superior, leer el texto completo y marcar la casilla de consentimiento expreso para continuar al Paso 2 (configuración rápida del vehículo).")
+    add_bullet(doc, "Identidad y Pico y Placa en Barra Superior: ", "Muestra el logotipo oficial de BogoRuta y la píldora interactiva verde/roja de Pico y Placa que enlaza a la pestaña Vehículo.")
+    add_bullet(doc, "Panel de Ajustes (Temas, 5 Idiomas + Sistema, Privacidad y Legal): ", "Accesible desde el botón 'Ajustes' en la barra superior o desde la tarjeta de configuración en Vehículo. Permite cambiar al instante entre 4 temas (Sistema, Claro, Oscuro, Alto Contraste), elegir idioma automático del sistema o cualquiera de los 5 idiomas principales (Español, English, Português, Français, Deutsch) sincronizando también la voz TTS, y consultar en cualquier momento Términos y Autores.")
+    add_bullet(doc, "Barra de Navegación Inferior (5 pestañas): ", "Rutas (mapa híbrido OSRM/Nominatim y conducción GPS), Flota (coordinador CVRPTW multi-vehículo), Datos (observatorio abierto), Vehículo (placa, energía, privacidad y ajustes) y Motor (laboratorio BSRE y auditoría).")
 
     add_h2(doc, "8.2 Pestaña 'Rutas' — Planificador Map-First, Voz es-CO y Reportes")
     add_h3(doc, "Paso 1: Elegir Origen, Destino, Favoritos o Mi Ubicación GPS")
@@ -991,6 +995,8 @@ def build_document():
             ("FleetAndIncidentsTest", "Dominio / UX", "CVRPTW 2D (kg + m³), ventanas horarias, Pico y Placa en flota, 2-Opt, costos COP, incidentes dinámicos, GPS, persistencia y exportación."),
             ("BogoRutaViewModelTest", "Presentación", "Inicialización de StateFlow, SwapEndpoints, autoactivación capa Ciclovía, cambio de perfil y navegación entre pestañas."),
             ("SecurityHardeningTest", "Seguridad", "Sanitización contra caracteres maliciosos, geovalla WGS84, pesos NaN/Infinity, PrivacyMasker y auditoría 4/4 OK."),
+            ("BogoRutaV3FunctionalTest", "Funcional v3.0", "PersistenceCodec (flotas/pedidos/incidentes), onboarding, anclaje Nominatim, filtro de vehículo en flota y auto-avance GPS en vivo."),
+            ("BogoRutaPreferencesAndLegalTest", "Legal / i18n v3.1", "Resolución de 4 temas Material 3, detección del sistema + 5 idiomas, aceptación versionada de T&C y persistencia."),
         ],
         [1.95, 1.05, 3.50],
     )
@@ -1006,19 +1012,18 @@ def build_document():
     add_h1(doc, "10. Preguntas Frecuentes (FAQ), Limitaciones y Hoja de Ruta")
     add_bullet(doc, "¿BogoRuta requiere conexión a internet o API Keys pagas? ", "No. Toda la cartografía vectorial, el motor BSRE y las capas oficiales de Bogotá se ejecutan localmente de forma gratuita y offline.")
     add_bullet(doc, "¿Por qué no incluye velocidad GPS segundo a segundo de todos los carros ni fases semafóricas en vivo? ", "Como se documentó en la Sección 6.2 de la tesis, el Floating Car Data masivo es propietario (Google/Waze) y la red de semáforos inteligentes SCADA de la SDM es cerrada por ciberseguridad. BogoRuta resuelve esto científicamente mediante la curva BPR calibrada por franja horaria y frentes PMT.")
-    add_bullet(doc, "¿Coordina múltiples vehículos con capacidad de almacenamiento? ", "Sí. Desde la versión 2.0/2.1 la pestaña 'Flota' resuelve CVRPTW + 2-Opt con capacidad 2D (peso kg y volumen m³), ventanas horarias, Pico y Placa, costos COP, mapa multi-color y exportación de manifiesto.")
+    add_bullet(doc, "¿Coordina múltiples vehículos con capacidad de almacenamiento? ", "Sí. La pestaña 'Flota' resuelve CVRPTW + 2-Opt con capacidad 2D (peso kg y volumen m³), ventanas horarias, Pico y Placa, costos COP, mapa multi-color sobre calles reales (OSRM), filtro por vehículo y exportación de manifiesto.")
 
-    add_h2(doc, "10.1 Hoja de Ruta de Evolución (Fase 2)")
+    add_h2(doc, "10.1 Hoja de Ruta de Evolución (Fase 2 — Producción a Gran Escala)")
     add_styled_table(
         doc,
         ["Módulo Futuro", "Descripción Técnica", "Valor Agregado"],
         [
-            ("Módulo de Flotas (CVRP)", "Optimización de múltiples vehículos con capacidad de carga (kg/m³), ventanas horarias de cargue/descargue y múltiples paradas.", "Aplicación directa a logística urbana y distribución de última milla en Bogotá."),
-            ("Mapa Callejero Real + GPS", "Integración de MapLibre / tiles OpenStreetMap y localización GPS en tiempo real con recálculo dinámico.", "Navegación asistida en calle con seguimiento de posición real."),
-            ("Reportes Ciudadanos", "Canal crowdsourcing verificado de huecos/baches, inundaciones y cierres imprevistos con validación de confianza.", "Actualización dinámica del ICP y de incidentes sin depender de terceros."),
-            ("Backend Valhalla / FastAPI", "Implementación de RemoteBogotaMobilityRepository consumiendo motor Valhalla con Custom Costing BSRE.", "Ruteo a escala de calle por calle sobre toda la malla vial OSM + IDECA."),
+            ("Publicación Google Play / App Store", "Cambio de applicationId, firma Release (.aab), política de privacidad en GitHub Pages y compilación iOS nativa en Xcode (MapKit/CoreLocation).", "Distribución pública masiva en tiendas oficiales Android e iOS."),
+            ("Backend Colaborativo en la Nube", "Sincronización multiusuario de reportes ciudadanos en tiempo real con autenticación OAuth2/MFA y cifrado TLS 1.3 (RSEG-08).", "Alertas compartidas entre toda la comunidad de conductores de Bogotá."),
+            ("Instancia Propia OSRM / Valhalla", "Despliegue de motor propio con Custom Costing BSRE sobre toda la malla vial OSM + IDECA sin límites de servidores comunitarios.", "Escalabilidad empresarial para miles de flotas simultáneas."),
         ],
-        [1.55, 2.75, 2.20],
+        [1.65, 2.65, 2.20],
     )
 
     # ==================================================================
