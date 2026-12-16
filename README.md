@@ -86,7 +86,7 @@ BogoRuta sigue **Clean Architecture + MVVM + Unidirectional Data Flow (UDF)** co
 BogoRuta/
 ├── androidApp/                 # Entry point Android (MainActivity, Manifest, Network Sec, R8, íconos)
 ├── iosApp/                     # Entry point iOS (SwiftUI -> Shared Framework, AppIcon 1024px)
-├── documentacion/              # Documentación integral y manuales de uso (Word .docx y PDF 16 págs.)
+├── documentacion/              # Documentación integral y manuales de uso (Word .docx y PDF 17 págs.)
 ├── requisitos/                 # Especificación SRS ISO/IEC/IEEE 29148 & ISO 25010 (Word .docx y PDF)
 ├── docs/                       # Guías técnicas (arquitectura_bsre.md, seguridad.md, assets/)
 ├── scripts/
@@ -119,7 +119,7 @@ BogoRuta/
 
 ## Documentación Oficial y Manuales
 
-* **Documentación Técnica y Manuales de Uso (16 páginas):**
+* **Documentación Técnica y Manuales de Uso (17 páginas):**
   * Word: [`documentacion/BogoRuta_Documentacion_Completa_y_Manuales.docx`](./documentacion/BogoRuta_Documentacion_Completa_y_Manuales.docx)
   * PDF: [`documentacion/BogoRuta_Documentacion_Completa_y_Manuales.pdf`](./documentacion/BogoRuta_Documentacion_Completa_y_Manuales.pdf)
 * **Especificación de Requisitos SRS (ISO/IEC/IEEE 29148 & ISO 25010):**

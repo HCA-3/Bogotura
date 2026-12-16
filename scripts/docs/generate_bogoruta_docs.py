@@ -64,13 +64,13 @@ def generate_diagrams():
 
     boxes = [
         (0.5, 4.35, 9.0, 1.15, "#0A1D37", "#FFFFFF",
-         "CAPA DE PRESENTACIÓN (Compose Multiplatform · Android & iOS)",
-         "App.kt  |  RoutePlannerScreen  |  OpenDataExplorerScreen  |  VehiclePicoYPlacaScreen  |  BsreEngineLabScreen\n"
-         "BogotaVectorMap (6 capas)  |  BogoRutaViewModel (StateFlow<BogoRutaUiState> + BogoRutaEvent)"),
+         "CAPA DE PRESENTACIÓN (Compose Multiplatform · Android & iOS · 5 Pestañas)",
+         "App.kt  |  RoutePlannerScreen (Map-First + Conducción)  |  FleetCoordinatorScreen (CVRPTW)  |  OpenData  |  Vehículo  |  Motor\n"
+         "HybridBogotaMap (OSMDroid HTTPS + Auto-Zoom + Vectorial Offline)  |  BogoRutaViewModel (StateFlow + BogoRutaEvent)"),
         (0.5, 2.75, 9.0, 1.15, "#143159", "#FFFFFF",
          "CAPA DE DOMINIO (Reglas de Negocio Puras — Sin Dependencias de UI ni Almacenamiento)",
-         "Use Cases: CalculateSmartRoute · EvaluatePicoYPlaca · RunCorridorBenchmark · GetMobilityCatalog · RunSecurityAudit\n"
-         "Motor BSRE: BsreRoutingEngine (Dijkstra + BPR) · PicoYPlacaEvaluator  |  Contrato: BogotaMobilityRepository"),
+         "6 Use Cases: CalculateSmartRoute · OptimizeFleet · EvaluatePicoYPlaca · RunCorridorBenchmark · GetCatalog · RunSecurityAudit\n"
+         "Motores: BsreRoutingEngine (Dijkstra + BPR + Incidentes) · FleetCvrpEngine (kg/m³/Ventanas/2-Opt/COP) · PicoYPlacaEvaluator"),
         (0.5, 1.15, 5.8, 1.15, "#0E9F6E", "#FFFFFF",
          "CAPA DE DATOS (Implementación Offline Verificada)",
          "LocalBogotaMobilityRepository  →  BogotaOpenDataCatalog & BogotaRoadNetworkData\n"
@@ -78,8 +78,8 @@ def generate_diagrams():
         (6.6, 1.15, 2.9, 1.15, "#F5A623", "#0A1D37",
          "TRANSVERSAL (Core & DI)",
          "di/AppContainer.kt\n"
-         "core/security/ (Sanitizer, Privacy, Audit)\n"
-         "core/platform/ & core/util/"),
+         "PlatformServices (Prefs/GPS/TTS/Share)\n"
+         "core/security/ & ReportExportFormatter"),
         (0.5, 0.12, 9.0, 0.68, "#E2E8F0", "#0A1D37",
          "CAPA 1 — PIPELINE ETL GEOESPACIAL (scripts/etl/etl_bogota_data.py)",
          "19 Bases Oficiales Depuradas: IDECA (POT 555/2021) · SDM IPAT (199.143 registros) · SIMUR · TransMilenio · IDU · IDRD · ANSV"),
@@ -474,7 +474,7 @@ def build_document():
         # Header páginas internas
         hdr = section.header.paragraphs[0]
         hdr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        rh = hdr.add_run("BogoRuta v1.0 · Documentación Técnica Integral y Manuales de Uso · Bogotá D.C.")
+        rh = hdr.add_run("BogoRuta v2.1 · Documentación Técnica Integral y Manuales de Uso · Bogotá D.C.")
         rh.font.name = "Calibri"
         rh.font.size = Pt(8.2)
         rh.font.color.rgb = RGB_MUTED
@@ -512,9 +512,16 @@ def build_document():
     r_inst.font.bold = True
     r_inst.font.color.rgb = RGBColor(255, 243, 214)
 
+    logo_path = os.path.join(REPO_DIR, "docs", "assets", "logo_bogoruta.jpeg")
+    if os.path.exists(logo_path):
+        p_logo = cb_cell.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_before = Pt(12)
+        p_logo.add_run().add_picture(logo_path, width=Inches(1.55))
+
     p_brand = cb_cell.add_paragraph()
     p_brand.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_brand.paragraph_format.space_before = Pt(18)
+    p_brand.paragraph_format.space_before = Pt(8)
     r_b1 = p_brand.add_run("Bogo")
     r_b1.font.name = "Calibri"
     r_b1.font.size = Pt(34)
@@ -524,7 +531,7 @@ def build_document():
     r_b2.font.name = "Calibri"
     r_b2.font.size = Pt(34)
     r_b2.font.bold = True
-    r_b2.font.color.rgb = RGBColor(245, 166, 35)
+    r_b2.font.color.rgb = RGBColor(34, 211, 238)
 
     p_sub = cb_cell.add_paragraph()
     p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -553,8 +560,8 @@ def build_document():
             ("Nombre de la Aplicación", "BogoRuta — Ruteo Inteligente Multicriterio para Bogotá D.C."),
             ("Autor / Investigador", "David Castelblanco"),
             ("Institución Académica", "Universidad Católica de Colombia — Programa de Ingeniería Industrial"),
-            ("Versión del Software", "v1.0.0 (Kotlin 2.5.0 · Compose Multiplatform 1.13.0 · AGP 9.5.3 · Android minSdk 29 / targetSdk 37)"),
-            ("Patrón Arquitectónico", "Clean Architecture + MVVM + Unidirectional Data Flow (UDF) + DI Manual"),
+            ("Versión del Software", "v2.1.0 (Kotlin 2.5.0 · Compose Multiplatform 1.13.0 · OSMDroid 6.1.20 · AGP 9.5.3 · Android API 29–37)"),
+            ("Patrón Arquitectónico", "Clean Architecture + MVVM + Unidirectional Data Flow (UDF) + DI Manual + PlatformServices"),
             ("Estándares de Seguridad", "OWASP MASVS (Network, Storage, Resilience) + Ley 1581 de 2012 (Habeas Data Colombia)"),
             ("Fuentes de Datos Oficiales", "19 Bases Depuradas · 45 Variables Maestras (IDECA, SDM IPAT, SIMUR, TransMilenio, IDU, IDRD, ANSV, OSM)"),
             ("Repositorio GitHub Oficial", "https://github.com/HCA-3/Bogotura.git (Rama principal: main)"),
@@ -623,27 +630,27 @@ def build_document():
         "ni API Keys comerciales, integrando directamente las capas de datos abiertos depuradas de Bogotá D.C.",
     )
 
-    add_h2(doc, "1.1 Alcance Funcional Actual (Versión 1.0)")
-    add_bullet(doc, "Ruteo multicriterio punto a punto (mono-vehículo): ",
-               "Calcula rutas óptimas entre 44 nodos estratégicos y 158 arcos dirigidos de la red arterial de Bogotá bajo 6 perfiles de optimización y calibrador de pesos en vivo.")
-    add_bullet(doc, "Mapa vectorial interactivo offline: ",
-               "Lienzo geográfico WGS84 con zoom táctil/botones, paneo, inspección de nodos, comparación visual entre la ruta BSRE y la ruta convencional ('Solo Tiempo'), y 6 capas geoespaciales activables.")
-    add_bullet(doc, "Control normativo de Pico y Placa y Park & Ride: ",
-               "Evaluación automática de días pares/impares (06:00–21:00), exenciones (eléctricos, híbridos, motos, Pico y Placa Solidario) y recomendación de estación TransMilenio más cercana.")
-    add_bullet(doc, "Observatorio de Datos Abiertos: ",
-               "Explorador y buscador sobre 128 Cámaras Salvavidas SDM, ranking y 30 hotspots de 199.143 siniestros IPAT, 152 estaciones TransMilenio, 8 obras PMT, 16 corredores de Ciclovía y 20 sensores CGT.")
+    add_h2(doc, "1.1 Alcance Funcional Actual (Versión 2.1)")
+    add_bullet(doc, "Ruteo multicriterio BSRE y Modo Conducción Activa: ",
+               "Calcula rutas óptimas entre 44 nodos estratégicos y 158 arcos dirigidos de Bogotá bajo 6 perfiles, calibrador de pesos en vivo, botón GPS 'Mi Ubicación', favoritos de 1 toque, reportes ciudadanos en vivo y guía por voz offline en español Colombia (es-CO).")
+    add_bullet(doc, "Mapa Híbrido (OpenStreetMap Real HTTPS + Vectorial Offline): ",
+               "Renderiza calles reales de Bogotá mediante OSMDroid sobre HTTPS con auto-zoom automático a la ruta/flota y conmutador en 1 toque al mapa vectorial offline con 6 capas geoespaciales.")
+    add_bullet(doc, "Coordinador de Flotas Multi-Vehículo (CVRPTW + 2-Opt): ",
+               "Asigna múltiples pedidos con capacidad dual (peso en kg y volumen en m³), ventanas horarias de entrega, bloqueo automático por Pico y Placa, búsqueda local 2-Opt, cálculo de costo operativo en pesos colombianos (COP), trazado multi-color en el mapa y exportación de manifiesto.")
+    add_bullet(doc, "Observatorio de Datos Abiertos y Persistencia Local: ",
+               "Explorador sobre 128 Cámaras Salvavidas SDM, ranking y 30 hotspots de 199.143 siniestros IPAT, 152 estaciones TransMilenio, 8 obras PMT, 16 Ciclovías y 20 sensores CGT, con guardado automático de preferencias en el dispositivo.")
     add_bullet(doc, "Seguridad y Privacidad por Diseño: ",
-               "Cumplimiento OWASP MASVS en Android, sanitización de entradas, verificación de integridad geoespacial en tiempo real y Modo Privacidad alineado con la Ley 1581 de 2012.")
+               "Cumplimiento OWASP MASVS en Android, sanitización defensiva, auditoría runtime 4/4 OK y Modo Privacidad alineado con la Ley 1581 de 2012.")
 
     add_callout(
         doc,
-        "ACLARACIÓN DE ALCANCE — FLOTAS MULTI-VEHÍCULO (CVRP)",
-        "En su versión 1.0, BogoRuta opera como un planificador de ruta inteligente para un vehículo individual a la vez "
-        "(incluyendo el perfil 'Carga Urbana / Camión' de 8,5 toneladas con control de peso máximo por tramo). "
-        "La coordinación simultánea de múltiples vehículos con capacidad de almacenamiento y múltiples paradas de entrega "
-        "(Capacitated Vehicle Routing Problem — CVRP) está contemplada como extensión de Fase 2 en el Capítulo 10.",
-        border_hex=HEX_NAVY_LIGHT,
-        bg_hex=HEX_BG_LIGHT,
+        "EVOLUCIÓN v2.1 — FLOTAS CVRPTW, MAPA HÍBRIDO OSM Y EXPERIENCIA EN CALLE",
+        "En la versión 2.1 BogoRuta integra completamente la coordinación de flotas multi-vehículo con capacidad "
+        "de almacenamiento 2D (kg + m³), ventanas horarias, optimización local 2-Opt y costos en COP, junto con "
+        "OpenStreetMap callejero real (HTTPS), GPS 'Mi Ubicación', guía por voz offline (es-CO), persistencia local, "
+        "exportación compartible e ícono oficial de BogoRuta listo en el APK instalable para Android.",
+        border_hex=HEX_EMERALD,
+        bg_hex=HEX_EMERALD_SOFT,
     )
 
     # ==================================================================
@@ -913,45 +920,35 @@ def build_document():
     add_bullet(doc, "Identidad BogoRuta: ", "En la parte superior se muestra el logotipo y subtítulo de la app sobre fondo azul marino.")
     add_bullet(doc, "Insignia Interactiva de Pico y Placa: ", "Píldora de color verde ('Libre · 4') cuando puedes circular, o roja ('PyP · Placa 4') cuando tu placa tiene restricción activa. Al tocarla te lleva directamente a la pestaña Vehículo.")
     add_bullet(doc, "Selector Claro / Oscuro: ", "Botón en la esquina superior derecha que alterna al instante entre el tema diurno (Claro) y el tema nocturno (Oscuro) para conducción de noche.")
-    add_bullet(doc, "Barra de Navegación Inferior (4 pestañas): ", "Rutas (planificador y mapa), Datos (observatorio abierto), Vehículo (placa y Pico y Placa) y Motor (laboratorio BSRE y auditoría).")
+    add_bullet(doc, "Barra de Navegación Inferior (5 pestañas): ", "Rutas (mapa híbrido y conducción activa), Flota (coordinador CVRPTW multi-vehículo), Datos (observatorio abierto), Vehículo (placa, energía y privacidad) y Motor (laboratorio BSRE y auditoría).")
 
-    add_h2(doc, "8.2 Pestaña 'Rutas' — Planificador Inteligente y Mapa Interactivo")
-    add_h3(doc, "Paso 1: Elegir Origen y Destino")
+    add_h2(doc, "8.2 Pestaña 'Rutas' — Planificador Map-First, Voz es-CO y Reportes")
+    add_h3(doc, "Paso 1: Elegir Origen, Destino, Favoritos o Mi Ubicación GPS")
     add_body(
         doc,
-        "Toca el campo ORIGEN (punto verde) o DESTINO (punto dorado) para abrir el buscador de los 44 nodos estratégicos de Bogotá "
-        "(puedes escribir nombre de avenida, barrio o localidad, por ejemplo 'Aeropuerto', 'Chapinero', 'Suba' o 'Banderas'). "
-        "El botón circular con flechas verticales a la derecha invierte instantáneamente origen y destino. Debajo dispones de "
-        "5 accesos rápidos a los corredores experimentales del estudio (U. Católica → Aeropuerto, Autonorte → Centro, "
-        "Av. Boyacá Completa, Av. Cali y Centro → El Dorado).",
+        "Toca ORIGEN o DESTINO para buscar cualquiera de los 44 nodos estratégicos de Bogotá. También puedes pulsar "
+        "'⌖ Mi Ubicación GPS' para detectar automáticamente tu ubicación real en Bogotá y asignar el nodo más cercano como origen, "
+        "o tocar los lugares favoritos (★ U. Católica, ★ Aeropuerto, ★ Parque 93, ★ Plaza Bolívar, ★ Salitre, ★ Unicentro) y los "
+        "5 corredores rápidos de la tesis.",
     )
 
-    add_h3(doc, "Paso 2: Seleccionar el Escenario Horario")
+    add_h3(doc, "Paso 2: Mapa Híbrido (OSM Real | Vectorial Offline) y Auto-Zoom")
     add_body(
         doc,
-        "La franja de chips encima del mapa te permite simular las condiciones dinámicas de la ciudad: "
-        "Pico AM (07:30 día par), Valle (11:30 día impar), Pico PM (18:00 día par), Noche (22:00 sin Pico y Placa, activa criterio "
-        "de iluminación nocturna) y Ciclovía (domingo 10:00, activa automáticamente la capa violeta de los 127 km de Ciclovía y desvía el tráfico).",
+        "En la parte superior central del mapa puedes alternar en un toque entre 'OSM Real' (calles reales de Bogotá sobre HTTPS "
+        "con auto-zoom automático a tu ruta y punto azul GPS) y 'Vectorial' (100% offline con Cerros Orientales). En la barra "
+        "inferior del mapa activas o desactivas las 6 capas: Cámaras (128), IPAT, Obras PMT, TransMilenio, Ciclovía y CGT.",
     )
 
-    add_h3(doc, "Paso 3: Interactuar con el Mapa Vectorial de Bogotá")
-    add_bullet(doc, "Zoom y desplazamiento: ", "Usa pellizco con dos dedos o los botones flotantes (+ / − / ⟳) en la esquina superior derecha para acercar, alejar o restablecer la vista.")
-    add_bullet(doc, "Inspección de nodos: ", "Toca cualquier intersección (punto blanco/azul) sobre el mapa para desplegar una tarjeta con su nombre oficial, localidad y estación de TransMilenio más cercana.")
-    add_bullet(doc, "Lectura de rutas: ", "La línea gruesa con resplandor corresponde a tu ruta óptima BSRE; cuando el perfil BSRE elige un trazado diferente a la ruta convencional 'Solo Tiempo', esta última aparece como línea gris punteada para comparación directa.")
-    add_bullet(doc, "6 capas geoespaciales activables: ", "En la barra inferior del mapa puedes prender o apagar: Cámaras (128 puntos dorados/rojos), Siniestros IPAT (halos rojos de densidad), Obras PMT (rombos ámbar), TransMilenio (152 puntos azules), Ciclovía (trazos violetas) y Aforos CGT (puntos turquesa).")
+    add_h3(doc, "Paso 3: Reportar Incidentes Ciudadanos y Modo Conducción Activa con Voz")
+    add_bullet(doc, "Reportes en vivo (⚠ Reportar): ", "Publica Huecos, Choques, Inundaciones o Cierres Viales en cualquier nodo; el motor BSRE recalcula la ruta al instante y marca el incidente en rojo sobre el mapa.")
+    add_bullet(doc, "Iniciar Navegación (▶ INICIAR NAVEGACIÓN): ", "Activa la pantalla completa de conducción de alto contraste con escudo de velocidad límite / Cámara Salvavidas, botones ergonómicos de 48 dp en zona del pulgar y lectura automática por voz offline en español Colombia (🔊 Voz / 🔇 Mudo).")
+    add_bullet(doc, "Costos en COP y Comparativa BSRE: ", "La tarjeta de resultados muestra ETA (con demora BPR), Seguridad (/100), Pavimento ICP, Cámaras, consumo energético en COP y ahorro frente a la ruta convencional 'Solo Tiempo'.")
 
-    add_h3(doc, "Paso 4: Elegir Perfil BSRE e Interpretar Resultados")
-    add_body(
-        doc,
-        "Selecciona cualquiera de los 6 perfiles (Equilibrada, Segura, Pavimento, Sin Multas, Eco / EV, Rápida) o toca 'Ajustar pesos →' "
-        "para calibrar manualmente la fórmula. La tarjeta de resultados te muestra:",
-    )
-    add_bullet(doc, "Tiempo total (min) y Distancia (km): ", "Incluye el desglose exacto de demora BPR sobre flujo libre.")
-    add_bullet(doc, "Insignia de Seguridad (0–100): ", "Verde (>= 70), Ámbar (52–69) o Rojo (< 52), calculada con los 199.143 registros IPAT.")
-    add_bullet(doc, "4 KPIs de ingeniería: ", "Pavimento ICP promedio (/100), Cámaras SDM sobre el recorrido, número de tramos con Obras PMT y Consumo estimado (L o kWh) junto con emisiones de CO₂ (kg).")
-    add_bullet(doc, "Comparativa vs Rápida: ", "Indica cuánto ganas en seguridad o cámaras evitadas y la diferencia exacta en minutos respecto al trazado tradicional.")
-    add_bullet(doc, "Banner de Pico y Placa + Park & Ride: ", "Muestra si puedes circular legalmente y, en caso de restricción o alta congestión, recomienda la estación troncal de TransMilenio más cercana.")
-    add_bullet(doc, "Navegación Giro a Giro: ", "Lista desplegable tramo por tramo con instrucción, longitud, duración, velocidad efectiva, estado de pavimento ICP y avisos de cámaras u obras.")
+    add_h2(doc, "8.3 Pestaña 'Flota' — Coordinación Multi-Vehículo CVRPTW + 2-Opt")
+    add_bullet(doc, "Mapa Multi-Color de Flota: ", "Muestra en tiempo real las rutas de todos los vehículos habilitados en colores distintos (con leyenda y auto-zoom) sobre OSM Real o Vectorial.")
+    add_bullet(doc, "Capacidad 2D, Ventanas Horarias y 2-Opt: ", "Cada tarjeta presenta barras duales de ocupación de peso (kg) y volumen (m³), secuencia horaria estimada (HH:MM ✓ en ventana), bloqueo automático por Pico y Placa, ahorro en km de la optimización 2-Opt y desglose de costos operativos en COP.")
+    add_bullet(doc, "Gestión y Exportación: ", "Usa '+ Vehículo' (peso, volumen, COP/h, placa y tipo), '+ Entrega' (kg, m³, ventana horaria y destino) y '📤 Compartir Manifiesto de Flota' para enviarlo por WhatsApp o correo.")
 
     add_h2(doc, "8.3 Pestaña 'Datos' — Observatorio de Datos Abiertos")
     add_body(
@@ -991,6 +988,7 @@ def build_document():
             ("BogotaMobilityRepositoryTest", "Datos / Repo", "Integridad de 128 cámaras, 152 TM, 20 CGT, 16 Ciclovía, 8 PMT, 30 hotspots, 199.143 IPAT, 44 nodos y 158 arcos."),
             ("PicoYPlacaEvaluatorTest", "Dominio", "Reglas días pares/impares, bloqueo 06:00–21:00, Park & Ride y exenciones Eléctrico/Híbrido/Moto/Solidario/Noche."),
             ("BsreRoutingEngineTest", "Dominio", "Rutas multicriterio válidas, mayor seguridad en Safe Routing, menor cámara en Sin Multas, menor CO₂ en EV y 4 benchmarks."),
+            ("FleetAndIncidentsTest", "Dominio / UX", "CVRPTW 2D (kg + m³), ventanas horarias, Pico y Placa en flota, 2-Opt, costos COP, incidentes dinámicos, GPS, persistencia y exportación."),
             ("BogoRutaViewModelTest", "Presentación", "Inicialización de StateFlow, SwapEndpoints, autoactivación capa Ciclovía, cambio de perfil y navegación entre pestañas."),
             ("SecurityHardeningTest", "Seguridad", "Sanitización contra caracteres maliciosos, geovalla WGS84, pesos NaN/Infinity, PrivacyMasker y auditoría 4/4 OK."),
         ],
@@ -1008,7 +1006,7 @@ def build_document():
     add_h1(doc, "10. Preguntas Frecuentes (FAQ), Limitaciones y Hoja de Ruta")
     add_bullet(doc, "¿BogoRuta requiere conexión a internet o API Keys pagas? ", "No. Toda la cartografía vectorial, el motor BSRE y las capas oficiales de Bogotá se ejecutan localmente de forma gratuita y offline.")
     add_bullet(doc, "¿Por qué no incluye velocidad GPS segundo a segundo de todos los carros ni fases semafóricas en vivo? ", "Como se documentó en la Sección 6.2 de la tesis, el Floating Car Data masivo es propietario (Google/Waze) y la red de semáforos inteligentes SCADA de la SDM es cerrada por ciberseguridad. BogoRuta resuelve esto científicamente mediante la curva BPR calibrada por franja horaria y frentes PMT.")
-    add_bullet(doc, "¿Coordina múltiples vehículos con capacidad de almacenamiento? ", "Aún no en la versión 1.0 (diseñada para ruteo mono-vehículo). Está planificada como Fase 2.")
+    add_bullet(doc, "¿Coordina múltiples vehículos con capacidad de almacenamiento? ", "Sí. Desde la versión 2.0/2.1 la pestaña 'Flota' resuelve CVRPTW + 2-Opt con capacidad 2D (peso kg y volumen m³), ventanas horarias, Pico y Placa, costos COP, mapa multi-color y exportación de manifiesto.")
 
     add_h2(doc, "10.1 Hoja de Ruta de Evolución (Fase 2)")
     add_styled_table(
