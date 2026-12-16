@@ -41,7 +41,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.example.bogoruta.core.network.BogotaStreetServices
+import com.example.bogoruta.core.network.GeocodedPlace
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,6 +94,8 @@ fun RoutePlannerScreen(
     catalog: BogotaCatalogSnapshot,
     originId: String,
     destinationId: String,
+    customOriginLabel: String?,
+    customDestinationLabel: String?,
     selectedProfile: RoutingProfile,
     selectedScenario: TimeScenario,
     vehicle: VehicleProfile,
@@ -107,6 +113,7 @@ fun RoutePlannerScreen(
     activeIncidents: List<CitizenIncident>,
     onOriginChange: (String) -> Unit,
     onDestinationChange: (String) -> Unit,
+    onSelectGeocodedPlace: (isOrigin: Boolean, place: GeocodedPlace) -> Unit,
     onSwapEndpoints: () -> Unit,
     onProfileChange: (RoutingProfile) -> Unit,
     onScenarioChange: (TimeScenario) -> Unit,
@@ -366,14 +373,14 @@ fun RoutePlannerScreen(
                             EndpointField(
                                 dotColor = BogoColors.SafeEmerald,
                                 label = "ORIGEN",
-                                value = originNode?.name ?: "Seleccionar origen",
+                                value = customOriginLabel ?: originNode?.name ?: "Seleccionar origen",
                                 subtitle = originNode?.locality ?: "",
                                 onClick = { pickerMode = "origin" },
                             )
                             EndpointField(
                                 dotColor = BogoColors.Gold,
                                 label = "DESTINO",
-                                value = destNode?.name ?: "Seleccionar destino",
+                                value = customDestinationLabel ?: destNode?.name ?: "Seleccionar destino",
                                 subtitle = destNode?.locality ?: "",
                                 onClick = { pickerMode = "destination" },
                             )
@@ -758,15 +765,20 @@ fun RoutePlannerScreen(
         item { Spacer(Modifier.height(12.dp)) }
     }
 
-    // Diálogo buscador de nodos de Bogotá
+    // Diálogo buscador de nodos y direcciones reales de Bogotá (OSM Nominatim)
     if (pickerMode != null) {
+        val isOriginPick = pickerMode == "origin"
         NodePickerDialog(
-            title = if (pickerMode == "origin") "Seleccionar Origen en Bogotá" else "Seleccionar Destino en Bogotá",
+            title = if (isOriginPick) "Seleccionar Origen en Bogotá" else "Seleccionar Destino en Bogotá",
             nodes = catalog.nodes,
-            selectedId = if (pickerMode == "origin") originId else destinationId,
+            selectedId = if (isOriginPick) originId else destinationId,
             onDismiss = { pickerMode = null },
             onSelect = { chosen ->
-                if (pickerMode == "origin") onOriginChange(chosen.id) else onDestinationChange(chosen.id)
+                if (isOriginPick) onOriginChange(chosen.id) else onDestinationChange(chosen.id)
+                pickerMode = null
+            },
+            onSelectGeocoded = { place ->
+                onSelectGeocodedPlace(isOriginPick, place)
                 pickerMode = null
             },
         )
@@ -1230,8 +1242,14 @@ private fun NodePickerDialog(
     selectedId: String,
     onDismiss: () -> Unit,
     onSelect: (RoadNode) -> Unit,
+    onSelectGeocoded: (GeocodedPlace) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
+    var searchingOsm by remember { mutableStateOf(false) }
+    var osmResults by remember { mutableStateOf<List<GeocodedPlace>>(emptyList()) }
+    var osmFeedback by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
     val filtered = remember(query, nodes) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) {
@@ -1254,17 +1272,85 @@ private fun NodePickerDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = InputSanitizer.sanitizeSearchQuery(it) },
-                    placeholder = { Text("Buscar avenida, barrio o localidad...") },
+                    onValueChange = {
+                        query = InputSanitizer.sanitizeSearchQuery(it)
+                        osmFeedback = null
+                    },
+                    placeholder = { Text("Ej: Calle 72 # 10-34, Andino, Suba...") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (query.trim().length >= 3) {
+                    Button(
+                        onClick = {
+                            searchingOsm = true
+                            osmFeedback = null
+                            scope.launch {
+                                val found = BogotaStreetServices.searchBogotaAddresses(query)
+                                osmResults = found
+                                searchingOsm = false
+                                if (found.isEmpty()) {
+                                    osmFeedback = "Sin resultados en línea (verifica internet o usa un nodo de la lista)."
+                                }
+                            }
+                        },
+                        enabled = !searchingOsm,
+                        colors = ButtonDefaults.buttonColors(containerColor = BogoColors.TransitBlue),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = if (searchingOsm) "Buscando dirección en Bogotá..." else "🔍 Buscar dirección exacta (OSM)",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+                if (osmFeedback != null) {
+                    Text(
+                        text = osmFeedback!!,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = BogoColors.WarningAmber,
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 320.dp),
+                        .heightIn(max = 290.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (osmResults.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = "Direcciones exactas encontradas (OSM Bogotá)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BogoColors.TransitBlue,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        items(osmResults, key = { "${it.location.lat}_${it.location.lon}_${it.shortName}" }) { place ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(BogoColors.TransitBlueSoft)
+                                    .clickable { onSelectGeocoded(place) }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = "📍 ${place.shortName}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = BogoColors.Navy,
+                                )
+                                Text(
+                                    text = place.displayName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BogoColors.TextSecondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
                     items(filtered, key = { it.id }) { node ->
                         val isSelected = node.id == selectedId
                         Row(

@@ -70,6 +70,7 @@ fun FleetCoordinatorScreen(
     depotId: String,
     stops: List<DeliveryStop>,
     result: FleetOptimizationResult?,
+    selectedVehicleFilterId: String?,
     scenario: TimeScenario,
     mapMode: MapRenderMode,
     mapLayers: MapLayerVisibility,
@@ -77,6 +78,7 @@ fun FleetCoordinatorScreen(
     onMapModeChange: (MapRenderMode) -> Unit,
     onMapLayersChange: (MapLayerVisibility) -> Unit,
     onSelectDepot: (String) -> Unit,
+    onSelectVehicleFilter: (String?) -> Unit,
     onAddVehicle: (name: String, plateDigit: Int, capacityKg: Int, volumeM3: Double, hourlyCop: Int, type: VehicleType) -> Unit,
     onRemoveVehicle: (String) -> Unit,
     onAddStop: (nodeId: String, clientName: String, demandKg: Int, demandVolumeM3: Double, winStart: Int, winEnd: Int) -> Unit,
@@ -175,8 +177,14 @@ fun FleetCoordinatorScreen(
             }
         }
 
-        // 2. Mapa Híbrido Interactivo con TODAS las rutas de la flota en colores distintos
+        // 2. Mapa Híbrido Interactivo con TODAS las rutas de la flota en colores distintos (con filtro por vehículo)
         item {
+            val allOverlays = result?.overlayRoutes.orEmpty()
+            val visibleOverlays = if (selectedVehicleFilterId == null) {
+                allOverlays
+            } else {
+                allOverlays.filter { it.vehicleId == selectedVehicleFilterId }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 HybridBogotaMap(
                     catalog = catalog,
@@ -190,22 +198,36 @@ fun FleetCoordinatorScreen(
                     onLayersChange = onMapLayersChange,
                     onNodeTapped = {},
                     activeIncidents = activeIncidents,
-                    fleetRoutes = result?.overlayRoutes.orEmpty(),
+                    fleetRoutes = visibleOverlays,
                     modifier = Modifier.height(270.dp),
                 )
-                // Leyenda de colores por vehículo
-                val overlays = result?.overlayRoutes.orEmpty()
-                if (overlays.isNotEmpty()) {
+                // Leyenda interactiva: toca un vehículo para aislar su ruta en el mapa
+                if (allOverlays.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        overlays.forEach { fr ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (selectedVehicleFilterId == null) BogoColors.Navy else BogoColors.SurfaceBg,
+                            modifier = Modifier.clickable { onSelectVehicleFilter(null) },
+                        ) {
+                            Text(
+                                text = "Todas (${allOverlays.size})",
+                                color = if (selectedVehicleFilterId == null) BogoColors.Gold else BogoColors.TextPrimary,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                        allOverlays.forEach { fr ->
+                            val isSelected = selectedVehicleFilterId == fr.vehicleId
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = Color(fr.colorArgb).copy(alpha = 0.14f),
+                                color = if (isSelected) Color(fr.colorArgb) else Color(fr.colorArgb).copy(alpha = 0.14f),
+                                modifier = Modifier.clickable { onSelectVehicleFilter(fr.vehicleId) },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -216,11 +238,11 @@ fun FleetCoordinatorScreen(
                                         modifier = Modifier
                                             .size(9.dp)
                                             .clip(CircleShape)
-                                            .background(Color(fr.colorArgb)),
+                                            .background(if (isSelected) Color.White else Color(fr.colorArgb)),
                                     )
                                     Text(
                                         text = fr.vehicleName,
-                                        color = BogoColors.Navy,
+                                        color = if (isSelected) Color.White else BogoColors.Navy,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                     )

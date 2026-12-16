@@ -1,5 +1,6 @@
 package com.example.bogoruta.presentation.state
 
+import com.example.bogoruta.core.network.GeocodedPlace
 import com.example.bogoruta.core.platform.PersistedSettings
 import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.GeoPoint
@@ -22,6 +23,11 @@ sealed interface BogoRutaEvent {
     data class ToggleVoiceGuidance(val enabled: Boolean) : BogoRutaEvent
     data class ApplyPersistedSettings(val settings: PersistedSettings) : BogoRutaEvent
     data class ApplyGpsLocation(val point: GeoPoint?, val message: String) : BogoRutaEvent
+    data class OnLiveGpsUpdate(val point: GeoPoint) : BogoRutaEvent
+    data class CompleteOnboarding(val plateDigit: Int, val vehicleType: VehicleType, val profile: RoutingProfile) : BogoRutaEvent
+    data object SkipOnboarding : BogoRutaEvent
+    data class SelectGeocodedPlace(val isOrigin: Boolean, val place: GeocodedPlace) : BogoRutaEvent
+    data class SelectFleetVehicleFilter(val vehicleId: String?) : BogoRutaEvent
 
     // Ruteo punto a punto y Modo Conducción Activa
     data class SelectOrigin(val nodeId: String) : BogoRutaEvent

@@ -1,6 +1,7 @@
 package com.example.bogoruta.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.bogoruta.core.platform.PersistenceCodec
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.DeliveryStop
@@ -76,16 +77,26 @@ class BogoRutaViewModel(
                 val mMode = MapRenderMode.entries.firstOrNull { it.name == s.mapModeName } ?: MapRenderMode.OSM_STREET
                 val prof = RoutingProfile.entries.firstOrNull { it.name == s.profileName } ?: RoutingProfile.BALANCED
                 val scen = TimeScenario.entries.firstOrNull { it.name == s.scenarioName } ?: TimeScenario.PEAK_MORNING
+                val validIds = catalogSnapshot.nodesById.keys
+                val restoredDepot = if (isKnownNode(s.fleetDepotId)) s.fleetDepotId else "corferias"
+                val restoredFleet = PersistenceCodec.decodeFleetVehicles(s.encodedFleetVehicles)
+                val restoredStops = PersistenceCodec.decodeDeliveryStops(s.encodedDeliveryStops, validIds)
+                val restoredIncidents = PersistenceCodec.decodeIncidents(s.encodedIncidents, validIds)
                 _uiState.update { state ->
                     recalculate(
                         state.copy(
                             darkTheme = s.darkTheme,
                             privacyMode = s.privacyMode,
                             voiceGuidanceEnabled = s.voiceEnabled,
+                            onboardingCompleted = s.onboardingCompleted,
                             mapMode = mMode,
                             selectedProfile = prof,
                             selectedScenario = scen,
                             customWeights = prof.weights,
+                            fleetDepotId = restoredDepot,
+                            fleetVehicles = restoredFleet ?: state.fleetVehicles,
+                            deliveryStops = restoredStops ?: state.deliveryStops,
+                            activeIncidents = restoredIncidents,
                             vehicle = state.vehicle.copy(
                                 plateLastDigit = InputSanitizer.sanitizePlateDigit(s.plateLastDigit),
                                 vehicleType = vType,
@@ -96,6 +107,89 @@ class BogoRutaViewModel(
                         recomputeBenchmarks = true,
                         recomputeFleet = true,
                     )
+                }
+            }
+
+            is BogoRutaEvent.CompleteOnboarding -> {
+                _uiState.update { state ->
+                    recalculate(
+                        state.copy(
+                            onboardingCompleted = true,
+                            selectedProfile = event.profile,
+                            useCustomWeights = false,
+                            customWeights = event.profile.weights,
+                            vehicle = state.vehicle.copy(
+                                plateLastDigit = InputSanitizer.sanitizePlateDigit(event.plateDigit),
+                                vehicleType = event.vehicleType,
+                            ),
+                        ),
+                        recomputeBenchmarks = true,
+                        recomputeFleet = true,
+                    )
+                }
+            }
+
+            BogoRutaEvent.SkipOnboarding -> {
+                _uiState.update { it.copy(onboardingCompleted = true) }
+            }
+
+            is BogoRutaEvent.SelectGeocodedPlace -> {
+                if (!InputSanitizer.isWithinBogotaGeofence(event.place.location)) return
+                val nearest = catalogSnapshot.nodes.minByOrNull { it.location.distanceMetersTo(event.place.location) } ?: return
+                val label = "${event.place.shortName} (vía ${nearest.shortName})"
+                _uiState.update { state ->
+                    val next = if (event.isOrigin) {
+                        state.copy(originId = nearest.id, customOriginLabel = label, isNavigating = false, activeNavigationStepIndex = 0)
+                    } else {
+                        state.copy(destinationId = nearest.id, customDestinationLabel = label, isNavigating = false, activeNavigationStepIndex = 0)
+                    }
+                    recalculate(next, recomputeBenchmarks = false, recomputeFleet = false)
+                }
+            }
+
+            is BogoRutaEvent.SelectFleetVehicleFilter -> {
+                _uiState.update { state ->
+                    val nextFilter = if (state.selectedFleetVehicleId == event.vehicleId) null else event.vehicleId
+                    state.copy(selectedFleetVehicleId = nextFilter)
+                }
+            }
+
+            is BogoRutaEvent.OnLiveGpsUpdate -> {
+                val pt = event.point
+                if (!InputSanitizer.isWithinBogotaGeofence(pt)) return
+                _uiState.update { state ->
+                    val route = state.activeRoute
+                    if (!state.isNavigating || route == null || route.steps.isEmpty()) {
+                        return@update state.copy(userGpsLocation = pt)
+                    }
+                    val stepIdx = state.activeNavigationStepIndex.coerceIn(0, route.steps.lastIndex)
+                    val currentStep = route.steps[stepIdx]
+                    val distToNextNode = pt.distanceMetersTo(currentStep.toNode.location)
+                    if (distToNextNode <= 220.0 && stepIdx < route.steps.lastIndex) {
+                        return@update state.copy(
+                            userGpsLocation = pt,
+                            activeNavigationStepIndex = stepIdx + 1,
+                            gpsStatusMessage = "GPS · Avanzado automáticamente al paso ${stepIdx + 2}",
+                        )
+                    }
+                    val minDistToRoute = route.nodes.minOfOrNull { it.location.distanceMetersTo(pt) } ?: 0.0
+                    if (minDistToRoute > 650.0) {
+                        val nearest = catalogSnapshot.nodes.minByOrNull { it.location.distanceMetersTo(pt) }
+                        if (nearest != null && nearest.id != state.originId && nearest.id != state.destinationId) {
+                            return@update recalculate(
+                                state.copy(
+                                    userGpsLocation = pt,
+                                    originId = nearest.id,
+                                    customOriginLabel = "GPS · ${nearest.shortName}",
+                                    activeNavigationStepIndex = 0,
+                                    gpsStatusMessage = "GPS · Ruta recalculada desde ${nearest.shortName}",
+                                ),
+                                recomputeBenchmarks = false,
+                                recomputeFleet = false,
+                            )
+                        }
+                    }
+                    state.copy(userGpsLocation = pt)
                 }
             }
 
@@ -129,7 +223,12 @@ class BogoRutaViewModel(
                 if (!isKnownNode(event.nodeId)) return
                 _uiState.update {
                     recalculate(
-                        it.copy(originId = event.nodeId, isNavigating = false, activeNavigationStepIndex = 0),
+                        it.copy(
+                            originId = event.nodeId,
+                            customOriginLabel = null,
+                            isNavigating = false,
+                            activeNavigationStepIndex = 0,
+                        ),
                         recomputeBenchmarks = false,
                         recomputeFleet = false,
                     )
@@ -140,7 +239,12 @@ class BogoRutaViewModel(
                 if (!isKnownNode(event.nodeId)) return
                 _uiState.update {
                     recalculate(
-                        it.copy(destinationId = event.nodeId, isNavigating = false, activeNavigationStepIndex = 0),
+                        it.copy(
+                            destinationId = event.nodeId,
+                            customDestinationLabel = null,
+                            isNavigating = false,
+                            activeNavigationStepIndex = 0,
+                        ),
                         recomputeBenchmarks = false,
                         recomputeFleet = false,
                     )
@@ -153,6 +257,8 @@ class BogoRutaViewModel(
                         it.copy(
                             originId = it.destinationId,
                             destinationId = it.originId,
+                            customOriginLabel = it.customDestinationLabel,
+                            customDestinationLabel = it.customOriginLabel,
                             isNavigating = false,
                             activeNavigationStepIndex = 0,
                         ),

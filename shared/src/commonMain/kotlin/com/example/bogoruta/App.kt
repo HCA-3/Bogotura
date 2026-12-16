@@ -42,10 +42,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bogoruta.core.platform.PersistedSettings
+import com.example.bogoruta.core.platform.PersistenceCodec
 import com.example.bogoruta.core.platform.rememberPlatformServices
 import com.example.bogoruta.core.security.PrivacyMasker
 import com.example.bogoruta.core.util.ReportExportFormatter
 import com.example.bogoruta.di.AppContainer
+import com.example.bogoruta.presentation.components.OnboardingOverlay
 import com.example.bogoruta.presentation.features.enginelab.BsreEngineLabScreen
 import com.example.bogoruta.presentation.features.fleet.FleetCoordinatorScreen
 import com.example.bogoruta.presentation.features.opendata.OpenDataExplorerScreen
@@ -76,16 +78,21 @@ fun App(
         settingsHydrated = true
     }
 
-    // 2. Guardar preferencias automáticamente cuando cambian
+    // 2. Guardar preferencias, flota, pedidos, incidentes y onboarding automáticamente
     LaunchedEffect(
         settingsHydrated,
         uiState.vehicle,
         uiState.darkTheme,
         uiState.privacyMode,
         uiState.voiceGuidanceEnabled,
+        uiState.onboardingCompleted,
         uiState.mapMode,
         uiState.selectedProfile,
         uiState.selectedScenario,
+        uiState.fleetDepotId,
+        uiState.fleetVehicles,
+        uiState.deliveryStops,
+        uiState.activeIncidents,
     ) {
         if (settingsHydrated) {
             platformServices.saveSettings(
@@ -100,12 +107,28 @@ fun App(
                     mapModeName = uiState.mapMode.name,
                     profileName = uiState.selectedProfile.name,
                     scenarioName = uiState.selectedScenario.name,
+                    onboardingCompleted = uiState.onboardingCompleted,
+                    fleetDepotId = uiState.fleetDepotId,
+                    encodedFleetVehicles = PersistenceCodec.encodeFleetVehicles(uiState.fleetVehicles),
+                    encodedDeliveryStops = PersistenceCodec.encodeDeliveryStops(uiState.deliveryStops),
+                    encodedIncidents = PersistenceCodec.encodeIncidents(uiState.activeIncidents),
                 )
             )
         }
     }
 
-    // 3. Guía por voz offline (es-CO) durante Modo Conducción Activa
+    // 3. Seguimiento GPS continuo cuando Modo Conducción Activa está encendido
+    LaunchedEffect(uiState.isNavigating) {
+        if (uiState.isNavigating) {
+            platformServices.startLiveLocationUpdates { pt ->
+                viewModel.onEvent(BogoRutaEvent.OnLiveGpsUpdate(pt))
+            }
+        } else {
+            platformServices.stopLiveLocationUpdates()
+        }
+    }
+
+    // 4. Guía por voz offline (es-CO) durante Modo Conducción Activa
     LaunchedEffect(uiState.isNavigating, uiState.activeNavigationStepIndex, uiState.voiceGuidanceEnabled) {
         if (uiState.isNavigating && uiState.voiceGuidanceEnabled) {
             val step = uiState.activeRoute?.steps?.getOrNull(uiState.activeNavigationStepIndex)
@@ -123,7 +146,8 @@ fun App(
     }
 
     BogoRutaTheme(darkTheme = uiState.darkTheme) {
-        Scaffold(
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
             topBar = {
                 if (!hideChromeForDriving) {
                     BogoTopBar(
@@ -189,6 +213,8 @@ fun App(
                         catalog = uiState.catalog,
                         originId = uiState.originId,
                         destinationId = uiState.destinationId,
+                        customOriginLabel = uiState.customOriginLabel,
+                        customDestinationLabel = uiState.customDestinationLabel,
                         selectedProfile = uiState.selectedProfile,
                         selectedScenario = uiState.selectedScenario,
                         vehicle = uiState.vehicle,
@@ -206,6 +232,9 @@ fun App(
                         activeIncidents = uiState.activeIncidents,
                         onOriginChange = { viewModel.onEvent(BogoRutaEvent.SelectOrigin(it)) },
                         onDestinationChange = { viewModel.onEvent(BogoRutaEvent.SelectDestination(it)) },
+                        onSelectGeocodedPlace = { isOrig, place ->
+                            viewModel.onEvent(BogoRutaEvent.SelectGeocodedPlace(isOrig, place))
+                        },
                         onSwapEndpoints = { viewModel.onEvent(BogoRutaEvent.SwapEndpoints) },
                         onProfileChange = { viewModel.onEvent(BogoRutaEvent.SelectProfile(it)) },
                         onScenarioChange = { viewModel.onEvent(BogoRutaEvent.SelectScenario(it)) },
@@ -231,6 +260,7 @@ fun App(
                         depotId = uiState.fleetDepotId,
                         stops = uiState.deliveryStops,
                         result = uiState.fleetResult,
+                        selectedVehicleFilterId = uiState.selectedFleetVehicleId,
                         scenario = uiState.selectedScenario,
                         mapMode = uiState.mapMode,
                         mapLayers = uiState.mapLayers,
@@ -238,6 +268,7 @@ fun App(
                         onMapModeChange = { viewModel.onEvent(BogoRutaEvent.SelectMapMode(it)) },
                         onMapLayersChange = { viewModel.onEvent(BogoRutaEvent.UpdateMapLayers(it)) },
                         onSelectDepot = { viewModel.onEvent(BogoRutaEvent.SelectFleetDepot(it)) },
+                        onSelectVehicleFilter = { viewModel.onEvent(BogoRutaEvent.SelectFleetVehicleFilter(it)) },
                         onAddVehicle = { name, digit, cap, vol, cop, type ->
                             viewModel.onEvent(BogoRutaEvent.AddFleetVehicle(name, digit, cap, vol, cop, type))
                         },
@@ -293,6 +324,20 @@ fun App(
                         },
                     )
                 }
+            }
+        }
+
+            // Onboarding rápido la primera vez que se abre la app
+            if (settingsHydrated && !uiState.onboardingCompleted) {
+                OnboardingOverlay(
+                    initialDigit = uiState.vehicle.plateLastDigit,
+                    initialVehicleType = uiState.vehicle.vehicleType,
+                    initialProfile = uiState.selectedProfile,
+                    onFinish = { digit, vType, prof ->
+                        viewModel.onEvent(BogoRutaEvent.CompleteOnboarding(digit, vType, prof))
+                    },
+                    onSkip = { viewModel.onEvent(BogoRutaEvent.SkipOnboarding) },
+                )
             }
         }
     }
