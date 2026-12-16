@@ -22,7 +22,7 @@ $$C(e, t, v) = w_t \cdot T(e, t) + w_d \cdot D(e) + w_{seg} \cdot S_{riesgo}(e) 
 
 ## Datos Abiertos Oficiales Integrados (Capa ETL)
 
-Generados mediante [`tools/etl_bogota_data.py`](./tools/etl_bogota_data.py) a partir de las 19 bases oficiales verificadas y depuradas:
+Generados mediante [`scripts/etl/etl_bogota_data.py`](./scripts/etl/etl_bogota_data.py) a partir de las 19 bases oficiales verificadas y depuradas (ver arquitectura completa en [`docs/arquitectura_bsre.md`](./docs/arquitectura_bsre.md)):
 
 | Capa Geoespacial | Fuente Oficial | Registros Integrados |
 | :--- | :--- | :---: |
