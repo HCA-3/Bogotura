@@ -2,6 +2,9 @@ package com.example.bogoruta.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import com.example.bogoruta.core.platform.PersistenceCodec
+import com.example.bogoruta.core.preferences.AppLanguage
+import com.example.bogoruta.core.preferences.AppThemeMode
+import com.example.bogoruta.core.preferences.LegalMetadata
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.DeliveryStop
@@ -60,7 +63,39 @@ class BogoRutaViewModel(
             }
 
             BogoRutaEvent.ToggleTheme -> {
-                _uiState.update { it.copy(darkTheme = !it.darkTheme) }
+                _uiState.update { state ->
+                    val nextDark = !state.darkTheme
+                    state.copy(
+                        darkTheme = nextDark,
+                        themeMode = if (nextDark) AppThemeMode.DARK else AppThemeMode.LIGHT,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.SelectThemeMode -> {
+                _uiState.update {
+                    it.copy(
+                        themeMode = event.mode,
+                        darkTheme = event.mode == AppThemeMode.DARK,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.SelectLanguage -> {
+                _uiState.update { it.copy(language = event.language) }
+            }
+
+            BogoRutaEvent.AcceptTerms -> {
+                _uiState.update {
+                    it.copy(
+                        termsAccepted = true,
+                        acceptedTermsVersion = LegalMetadata.CURRENT_TERMS_VERSION,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.ToggleSettingsDialog -> {
+                _uiState.update { it.copy(showSettingsDialog = event.open) }
             }
 
             is BogoRutaEvent.TogglePrivacyMode -> {
@@ -82,10 +117,18 @@ class BogoRutaViewModel(
                 val restoredFleet = PersistenceCodec.decodeFleetVehicles(s.encodedFleetVehicles)
                 val restoredStops = PersistenceCodec.decodeDeliveryStops(s.encodedDeliveryStops, validIds)
                 val restoredIncidents = PersistenceCodec.decodeIncidents(s.encodedIncidents, validIds)
+                val restoredTheme = AppThemeMode.fromKey(s.themeModeName, fallbackDark = s.darkTheme)
+                val restoredLang = AppLanguage.fromCode(s.languageCode)
+                val restoredTermsAccepted = s.termsAccepted &&
+                    (s.termsVersion.isBlank() || s.termsVersion == LegalMetadata.CURRENT_TERMS_VERSION)
                 _uiState.update { state ->
                     recalculate(
                         state.copy(
-                            darkTheme = s.darkTheme,
+                            darkTheme = restoredTheme == AppThemeMode.DARK || (restoredTheme == AppThemeMode.SYSTEM && s.darkTheme),
+                            themeMode = restoredTheme,
+                            language = restoredLang,
+                            termsAccepted = restoredTermsAccepted,
+                            acceptedTermsVersion = if (restoredTermsAccepted) s.termsVersion.ifBlank { LegalMetadata.CURRENT_TERMS_VERSION } else "",
                             privacyMode = s.privacyMode,
                             voiceGuidanceEnabled = s.voiceEnabled,
                             onboardingCompleted = s.onboardingCompleted,

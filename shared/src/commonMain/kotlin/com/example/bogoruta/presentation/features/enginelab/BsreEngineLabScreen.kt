@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.bogoruta.core.i18n.LocalBogoStrings
 import com.example.bogoruta.core.security.SecurityAuditReport
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.BsreWeights
@@ -56,6 +57,7 @@ fun BsreEngineLabScreen(
     modifier: Modifier = Modifier,
 ) {
     val norm = weights.normalized()
+    val strings = LocalBogoStrings.current
 
     LazyColumn(
         modifier = modifier
@@ -75,7 +77,7 @@ fun BsreEngineLabScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Bogotá Smart Routing Engine (BSRE)",
+                        text = strings.engineLabTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = BogoColors.Gold,
                     )

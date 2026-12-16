@@ -2,6 +2,8 @@ package com.example.bogoruta.presentation.state
 
 import com.example.bogoruta.core.network.GeocodedPlace
 import com.example.bogoruta.core.platform.PersistedSettings
+import com.example.bogoruta.core.preferences.AppLanguage
+import com.example.bogoruta.core.preferences.AppThemeMode
 import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.IncidentType
@@ -19,6 +21,10 @@ import com.example.bogoruta.presentation.components.MapRenderMode
 sealed interface BogoRutaEvent {
     data class SelectTab(val tab: BogoTab) : BogoRutaEvent
     data object ToggleTheme : BogoRutaEvent
+    data class SelectThemeMode(val mode: AppThemeMode) : BogoRutaEvent
+    data class SelectLanguage(val language: AppLanguage) : BogoRutaEvent
+    data object AcceptTerms : BogoRutaEvent
+    data class ToggleSettingsDialog(val open: Boolean) : BogoRutaEvent
     data class TogglePrivacyMode(val enabled: Boolean) : BogoRutaEvent
     data class ToggleVoiceGuidance(val enabled: Boolean) : BogoRutaEvent
     data class ApplyPersistedSettings(val settings: PersistedSettings) : BogoRutaEvent

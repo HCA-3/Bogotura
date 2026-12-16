@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.bogoruta.core.i18n.LocalBogoStrings
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
@@ -58,6 +59,7 @@ fun OpenDataExplorerScreen(
 ) {
     var selectedCategory by remember { mutableStateOf(DataCategory.CAMERAS) }
     var searchQuery by remember { mutableStateOf("") }
+    val strings = LocalBogoStrings.current
 
     val q = searchQuery.trim().lowercase()
 
@@ -79,7 +81,7 @@ fun OpenDataExplorerScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Observatorio de Datos Abiertos · Bogotá D.C.",
+                        text = strings.openDataTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = BogoColors.Gold,
                     )

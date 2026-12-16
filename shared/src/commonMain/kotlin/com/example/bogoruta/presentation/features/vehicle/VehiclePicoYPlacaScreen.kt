@@ -31,13 +31,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bogoruta.core.i18n.LocalBogoStrings
 import com.example.bogoruta.core.security.PrivacyMasker
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.PicoYPlacaStatus
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.domain.model.VehicleType
+import com.example.bogoruta.presentation.components.BogoIcons
 import com.example.bogoruta.presentation.theme.BogoColors
+import androidx.compose.material3.Icon
 
 @Composable
 fun VehiclePicoYPlacaScreen(
@@ -45,11 +48,15 @@ fun VehiclePicoYPlacaScreen(
     scenario: TimeScenario,
     pypStatus: PicoYPlacaStatus,
     privacyMode: Boolean,
+    themeModeLabel: String,
+    languageLabel: String,
     onVehicleChange: (VehicleProfile) -> Unit,
     onScenarioChange: (TimeScenario) -> Unit,
     onPrivacyModeChange: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalBogoStrings.current
 
     LazyColumn(
         modifier = modifier
@@ -72,7 +79,7 @@ fun VehiclePicoYPlacaScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "Perfil Vehicular y Control Pico y Placa",
+                        text = strings.vehicleScreenTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = Color.White,
                     )
@@ -371,6 +378,83 @@ fun VehiclePicoYPlacaScreen(
                                 color = BogoColors.TextSecondary,
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // 6. Acceso directo a Configuración de Tema, Idioma (5 + Sistema), Términos y Autores
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenSettings),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = strings.openSettingsCardTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = strings.openSettingsCardDesc,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                            ) {
+                                Text(
+                                    text = themeModeLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                            ) {
+                                Text(
+                                    text = languageLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                    ) {
+                        Icon(
+                            imageVector = BogoIcons.Settings,
+                            contentDescription = strings.settingsLabel,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier
+                                .padding(10.dp)
+                                .size(20.dp),
+                        )
                     }
                 }
             }

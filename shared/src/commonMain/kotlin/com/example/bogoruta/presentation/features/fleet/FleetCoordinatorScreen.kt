@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.bogoruta.core.i18n.LocalBogoStrings
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.domain.model.CitizenIncident
@@ -88,6 +89,7 @@ fun FleetCoordinatorScreen(
 ) {
     var showAddVehicleDialog by remember { mutableStateOf(false) }
     var showAddStopDialog by remember { mutableStateOf(false) }
+    val strings = LocalBogoStrings.current
 
     LazyColumn(
         modifier = modifier
@@ -107,7 +109,7 @@ fun FleetCoordinatorScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Flota Multi-Vehículo CVRPTW · Bogotá D.C.",
+                        text = strings.fleetCoordinatorTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = BogoColors.Gold,
                     )

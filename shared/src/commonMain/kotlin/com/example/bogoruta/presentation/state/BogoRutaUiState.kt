@@ -1,6 +1,8 @@
 package com.example.bogoruta.presentation.state
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.bogoruta.core.preferences.AppLanguage
+import com.example.bogoruta.core.preferences.AppThemeMode
 import com.example.bogoruta.core.security.SecurityAuditReport
 import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.CitizenIncident
@@ -85,6 +87,11 @@ val DEFAULT_DELIVERY_STOPS = listOf(
 
 data class BogoRutaUiState(
     val darkTheme: Boolean = false,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val termsAccepted: Boolean = false,
+    val acceptedTermsVersion: String = "",
+    val showSettingsDialog: Boolean = false,
     val privacyMode: Boolean = false,
     val voiceGuidanceEnabled: Boolean = true,
     val onboardingCompleted: Boolean = false,

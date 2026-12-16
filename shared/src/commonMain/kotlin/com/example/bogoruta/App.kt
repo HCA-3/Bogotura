@@ -3,6 +3,7 @@ package com.example.bogoruta
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,13 +43,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.bogoruta.core.i18n.BogoStrings
+import com.example.bogoruta.core.i18n.LocalBogoStrings
+import com.example.bogoruta.core.i18n.stringsFor
 import com.example.bogoruta.core.platform.PersistedSettings
 import com.example.bogoruta.core.platform.PersistenceCodec
 import com.example.bogoruta.core.platform.rememberPlatformServices
 import com.example.bogoruta.core.security.PrivacyMasker
 import com.example.bogoruta.core.util.ReportExportFormatter
 import com.example.bogoruta.di.AppContainer
+import com.example.bogoruta.presentation.components.BogoIcons
 import com.example.bogoruta.presentation.components.OnboardingOverlay
+import com.example.bogoruta.presentation.components.SettingsDialog
 import com.example.bogoruta.presentation.features.enginelab.BsreEngineLabScreen
 import com.example.bogoruta.presentation.features.fleet.FleetCoordinatorScreen
 import com.example.bogoruta.presentation.features.opendata.OpenDataExplorerScreen
@@ -69,6 +76,13 @@ fun App(
     val pypStatus = uiState.picoYPlacaStatus
     val hideChromeForDriving = uiState.isNavigating && uiState.activeTab == BogoTab.ROUTES
     var settingsHydrated by remember { mutableStateOf(false) }
+    val systemLanguageCode = remember(platformServices) { platformServices.getSystemLanguageCode() }
+    val resolvedLanguage = remember(uiState.language, systemLanguageCode) {
+        uiState.language.resolve(systemLanguageCode)
+    }
+    val strings = remember(resolvedLanguage) { stringsFor(resolvedLanguage) }
+    val systemIsDark = isSystemInDarkTheme()
+    val effectiveDark = uiState.themeMode.resolvesDark(systemIsDark)
 
     // 1. Cargar configuración persistida al iniciar la app
     LaunchedEffect(Unit) {
@@ -78,11 +92,20 @@ fun App(
         settingsHydrated = true
     }
 
-    // 2. Guardar preferencias, flota, pedidos, incidentes y onboarding automáticamente
+    // 1b. Sincronizar idioma de voz offline (TTS) con el idioma activo
+    LaunchedEffect(resolvedLanguage) {
+        platformServices.setSpeechLanguage(resolvedLanguage.bcp47Tag)
+    }
+
+    // 2. Guardar preferencias, tema, idioma, T&C, flota, pedidos, incidentes y onboarding
     LaunchedEffect(
         settingsHydrated,
         uiState.vehicle,
         uiState.darkTheme,
+        uiState.themeMode,
+        uiState.language,
+        uiState.termsAccepted,
+        uiState.acceptedTermsVersion,
         uiState.privacyMode,
         uiState.voiceGuidanceEnabled,
         uiState.onboardingCompleted,
@@ -112,6 +135,10 @@ fun App(
                     encodedFleetVehicles = PersistenceCodec.encodeFleetVehicles(uiState.fleetVehicles),
                     encodedDeliveryStops = PersistenceCodec.encodeDeliveryStops(uiState.deliveryStops),
                     encodedIncidents = PersistenceCodec.encodeIncidents(uiState.activeIncidents),
+                    themeModeName = uiState.themeMode.storageKey,
+                    languageCode = uiState.language.code,
+                    termsAccepted = uiState.termsAccepted,
+                    termsVersion = uiState.acceptedTermsVersion,
                 )
             )
         }
@@ -128,13 +155,13 @@ fun App(
         }
     }
 
-    // 4. Guía por voz offline (es-CO) durante Modo Conducción Activa
-    LaunchedEffect(uiState.isNavigating, uiState.activeNavigationStepIndex, uiState.voiceGuidanceEnabled) {
+    // 4. Guía por voz offline (TTS) durante Modo Conducción Activa
+    LaunchedEffect(uiState.isNavigating, uiState.activeNavigationStepIndex, uiState.voiceGuidanceEnabled, strings) {
         if (uiState.isNavigating && uiState.voiceGuidanceEnabled) {
             val step = uiState.activeRoute?.steps?.getOrNull(uiState.activeNavigationStepIndex)
             if (step != null) {
                 val cameraAlert = if (step.cameraCount > 0) {
-                    ". Precaución, cámara salvavidas a ${step.speedLimitKmh} kilómetros por hora."
+                    ". ${strings.gpsCameraWarningPrefix} ${step.speedLimitKmh} km/h."
                 } else {
                     ""
                 }
@@ -145,63 +172,65 @@ fun App(
         }
     }
 
-    BogoRutaTheme(darkTheme = uiState.darkTheme) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Scaffold(
-            topBar = {
-                if (!hideChromeForDriving) {
-                    BogoTopBar(
-                        plateBadgeText = PrivacyMasker.formatTopBarBadge(
-                            lastDigit = uiState.vehicle.plateLastDigit,
-                            isRestricted = pypStatus?.isRestricted == true,
-                            privacyMode = uiState.privacyMode,
-                        ),
-                        isRestricted = pypStatus?.isRestricted == true,
-                        darkTheme = uiState.darkTheme,
-                        onToggleTheme = { viewModel.onEvent(BogoRutaEvent.ToggleTheme) },
-                        onTapPicoYPlaca = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.VEHICLE)) },
-                    )
-                }
-            },
-            bottomBar = {
-                if (!hideChromeForDriving) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 4.dp,
-                    ) {
-                        BogoTab.entries.forEach { tab ->
-                            val selected = tab == uiState.activeTab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { viewModel.onEvent(BogoRutaEvent.SelectTab(tab)) },
-                                icon = {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = tab.label,
-                                        modifier = Modifier.size(21.dp),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = tab.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = BogoColors.Navy,
-                                    selectedTextColor = if (uiState.darkTheme) BogoColors.Gold else BogoColors.Navy,
-                                    indicatorColor = BogoColors.GoldSoft,
-                                    unselectedIconColor = BogoColors.TextMuted,
-                                    unselectedTextColor = BogoColors.TextMuted,
+    CompositionLocalProvider(LocalBogoStrings provides strings) {
+        BogoRutaTheme(themeMode = uiState.themeMode) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Scaffold(
+                    topBar = {
+                        if (!hideChromeForDriving) {
+                            BogoTopBar(
+                                strings = strings,
+                                plateBadgeText = PrivacyMasker.formatTopBarBadge(
+                                    lastDigit = uiState.vehicle.plateLastDigit,
+                                    isRestricted = pypStatus?.isRestricted == true,
+                                    privacyMode = uiState.privacyMode,
                                 ),
+                                isRestricted = pypStatus?.isRestricted == true,
+                                onOpenSettings = { viewModel.onEvent(BogoRutaEvent.ToggleSettingsDialog(true)) },
+                                onTapPicoYPlaca = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.VEHICLE)) },
                             )
                         }
-                    }
-                }
-            },
-        ) { innerPadding ->
+                    },
+                    bottomBar = {
+                        if (!hideChromeForDriving) {
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 4.dp,
+                            ) {
+                                BogoTab.entries.forEach { tab ->
+                                    val selected = tab == uiState.activeTab
+                                    val tabText = strings.tabLabel(tab)
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { viewModel.onEvent(BogoRutaEvent.SelectTab(tab)) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = tab.icon,
+                                                contentDescription = tabText,
+                                                modifier = Modifier.size(21.dp),
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = tabText,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                maxLines = 1,
+                                            )
+                                        },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = BogoColors.Navy,
+                                            selectedTextColor = if (effectiveDark) BogoColors.Gold else MaterialTheme.colorScheme.primary,
+                                            indicatorColor = BogoColors.GoldSoft,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    },
+                ) { innerPadding ->
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -295,9 +324,16 @@ fun App(
                             scenario = uiState.selectedScenario,
                             pypStatus = pypStatus,
                             privacyMode = uiState.privacyMode,
+                            themeModeLabel = strings.themeLabel(uiState.themeMode),
+                            languageLabel = if (uiState.language.code == "system") {
+                                "${strings.languageSystemOption} (${resolvedLanguage.nativeLabel})"
+                            } else {
+                                uiState.language.nativeLabel
+                            },
                             onVehicleChange = { viewModel.onEvent(BogoRutaEvent.UpdateVehicle(it)) },
                             onScenarioChange = { viewModel.onEvent(BogoRutaEvent.SelectScenario(it)) },
                             onPrivacyModeChange = { viewModel.onEvent(BogoRutaEvent.TogglePrivacyMode(it)) },
+                            onOpenSettings = { viewModel.onEvent(BogoRutaEvent.ToggleSettingsDialog(true)) },
                         )
                     }
 
@@ -327,17 +363,43 @@ fun App(
             }
         }
 
-            // Onboarding rápido la primera vez que se abre la app
-            if (settingsHydrated && !uiState.onboardingCompleted) {
-                OnboardingOverlay(
-                    initialDigit = uiState.vehicle.plateLastDigit,
-                    initialVehicleType = uiState.vehicle.vehicleType,
-                    initialProfile = uiState.selectedProfile,
-                    onFinish = { digit, vType, prof ->
-                        viewModel.onEvent(BogoRutaEvent.CompleteOnboarding(digit, vType, prof))
-                    },
-                    onSkip = { viewModel.onEvent(BogoRutaEvent.SkipOnboarding) },
-                )
+                // Pantalla inicial obligatoria: Autores + Términos y Condiciones (Ley 1581) + Setup vehículo
+                if (settingsHydrated && (!uiState.termsAccepted || !uiState.onboardingCompleted)) {
+                    OnboardingOverlay(
+                        strings = strings,
+                        termsAlreadyAccepted = uiState.termsAccepted,
+                        selectedThemeMode = uiState.themeMode,
+                        selectedLanguage = uiState.language,
+                        initialDigit = uiState.vehicle.plateLastDigit,
+                        initialVehicleType = uiState.vehicle.vehicleType,
+                        initialProfile = uiState.selectedProfile,
+                        onSelectThemeMode = { viewModel.onEvent(BogoRutaEvent.SelectThemeMode(it)) },
+                        onSelectLanguage = { viewModel.onEvent(BogoRutaEvent.SelectLanguage(it)) },
+                        onAcceptTerms = { viewModel.onEvent(BogoRutaEvent.AcceptTerms) },
+                        onFinish = { digit, vType, prof ->
+                            viewModel.onEvent(BogoRutaEvent.CompleteOnboarding(digit, vType, prof))
+                        },
+                        onSkipVehicleSetup = { viewModel.onEvent(BogoRutaEvent.SkipOnboarding) },
+                    )
+                }
+
+                // Panel de Configuración (Temas, 5 Idiomas + Sistema, Privacidad, Términos y Autores)
+                if (uiState.showSettingsDialog) {
+                    SettingsDialog(
+                        strings = strings,
+                        selectedThemeMode = uiState.themeMode,
+                        selectedLanguage = uiState.language,
+                        systemLanguageCode = systemLanguageCode,
+                        privacyMode = uiState.privacyMode,
+                        voiceGuidanceEnabled = uiState.voiceGuidanceEnabled,
+                        termsAccepted = uiState.termsAccepted,
+                        onSelectThemeMode = { viewModel.onEvent(BogoRutaEvent.SelectThemeMode(it)) },
+                        onSelectLanguage = { viewModel.onEvent(BogoRutaEvent.SelectLanguage(it)) },
+                        onTogglePrivacyMode = { viewModel.onEvent(BogoRutaEvent.TogglePrivacyMode(it)) },
+                        onToggleVoiceGuidance = { viewModel.onEvent(BogoRutaEvent.ToggleVoiceGuidance(it)) },
+                        onDismiss = { viewModel.onEvent(BogoRutaEvent.ToggleSettingsDialog(false)) },
+                    )
+                }
             }
         }
     }
@@ -345,10 +407,10 @@ fun App(
 
 @Composable
 private fun BogoTopBar(
+    strings: BogoStrings,
     plateBadgeText: String,
     isRestricted: Boolean,
-    darkTheme: Boolean,
-    onToggleTheme: () -> Unit,
+    onOpenSettings: () -> Unit,
     onTapPicoYPlaca: () -> Unit,
 ) {
     Column(
@@ -389,7 +451,7 @@ private fun BogoTopBar(
                         )
                     }
                     Text(
-                        text = "Ruteo Inteligente Multicriterio · Bogotá D.C.",
+                        text = strings.appSubtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.78f),
                     )
@@ -415,15 +477,27 @@ private fun BogoTopBar(
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = 0.14f),
-                    modifier = Modifier.clickable(onClick = onToggleTheme),
+                    color = Color.White.copy(alpha = 0.16f),
+                    modifier = Modifier.clickable(onClick = onOpenSettings),
                 ) {
-                    Text(
-                        text = if (darkTheme) "Claro" else "Oscuro",
-                        color = BogoColors.GoldSoft,
-                        style = MaterialTheme.typography.labelSmall,
+                    Row(
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = BogoIcons.Settings,
+                            contentDescription = strings.settingsLabel,
+                            tint = BogoColors.GoldSoft,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = strings.settingsLabel,
+                            color = BogoColors.GoldSoft,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
         }
