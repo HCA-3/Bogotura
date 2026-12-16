@@ -3,10 +3,14 @@ package com.example.bogoruta.di
 import com.example.bogoruta.data.repository.LocalBogotaMobilityRepository
 import com.example.bogoruta.domain.engine.BsreRoutingEngine
 import com.example.bogoruta.domain.repository.BogotaMobilityRepository
+import com.example.bogoruta.domain.usecase.CalculateSmartRouteUseCase
+import com.example.bogoruta.domain.usecase.EvaluatePicoYPlacaUseCase
+import com.example.bogoruta.domain.usecase.GetMobilityCatalogUseCase
+import com.example.bogoruta.domain.usecase.RunCorridorBenchmarkUseCase
 
 /**
  * Contenedor liviano de Inyección de Dependencias (manual DI multiplataforma).
- * Ensambla la capa de datos, el motor de dominio BSRE y los casos de uso.
+ * Ensambla repositorio, motor BSRE y casos de uso de dominio.
  */
 object AppContainer {
     val mobilityRepository: BogotaMobilityRepository by lazy {
@@ -15,5 +19,21 @@ object AppContainer {
 
     val routingEngine: BsreRoutingEngine by lazy {
         BsreRoutingEngine(repository = mobilityRepository)
+    }
+
+    val calculateSmartRouteUseCase: CalculateSmartRouteUseCase by lazy {
+        CalculateSmartRouteUseCase(engine = routingEngine)
+    }
+
+    val evaluatePicoYPlacaUseCase: EvaluatePicoYPlacaUseCase by lazy {
+        EvaluatePicoYPlacaUseCase()
+    }
+
+    val runCorridorBenchmarkUseCase: RunCorridorBenchmarkUseCase by lazy {
+        RunCorridorBenchmarkUseCase(engine = routingEngine)
+    }
+
+    val getMobilityCatalogUseCase: GetMobilityCatalogUseCase by lazy {
+        GetMobilityCatalogUseCase(repository = mobilityRepository)
     }
 }
