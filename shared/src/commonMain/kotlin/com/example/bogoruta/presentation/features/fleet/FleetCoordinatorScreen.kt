@@ -213,12 +213,12 @@ fun FleetCoordinatorScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = if (selectedVehicleFilterId == null) BogoColors.Navy else BogoColors.SurfaceBg,
+                            color = if (selectedVehicleFilterId == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.clickable { onSelectVehicleFilter(null) },
                         ) {
                             Text(
-                                text = "Todas (${allOverlays.size})",
-                                color = if (selectedVehicleFilterId == null) BogoColors.Gold else BogoColors.TextPrimary,
+                                text = "${strings.fleetAllRoutesFilter} (${allOverlays.size})",
+                                color = if (selectedVehicleFilterId == null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -244,7 +244,7 @@ fun FleetCoordinatorScreen(
                                     )
                                     Text(
                                         text = fr.vehicleName,
-                                        color = if (isSelected) Color.White else BogoColors.Navy,
+                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                     )
@@ -267,9 +267,9 @@ fun FleetCoordinatorScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Centro de Distribución / Depósito de Salida",
+                        text = strings.fleetDepotTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = BogoColors.Navy,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                     Row(
                         modifier = Modifier
@@ -282,12 +282,12 @@ fun FleetCoordinatorScreen(
                             val active = id == depotId
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (active) BogoColors.Navy else BogoColors.SurfaceBg,
+                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier.clickable { onSelectDepot(id) },
                             ) {
                                 Text(
                                     text = node.shortName,
-                                    color = if (active) BogoColors.Gold else BogoColors.TextPrimary,
+                                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.labelMedium,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                 )
@@ -307,12 +307,12 @@ fun FleetCoordinatorScreen(
                 ) {
                     Button(
                         onClick = { showAddVehicleDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = BogoColors.Navy),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp),
                     ) {
-                        Text("+ Vehículo", color = BogoColors.Gold, fontWeight = FontWeight.Bold)
+                        Text(strings.fleetAddVehicleButton, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = { showAddStopDialog = true },
@@ -320,7 +320,7 @@ fun FleetCoordinatorScreen(
                             .weight(1f)
                             .height(48.dp),
                     ) {
-                        Text("+ Entrega", color = BogoColors.Navy, fontWeight = FontWeight.Bold)
+                        Text(strings.fleetAddStopButton, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (result != null) {
@@ -331,7 +331,7 @@ fun FleetCoordinatorScreen(
                             .fillMaxWidth()
                             .height(48.dp),
                     ) {
-                        Text("📤 Compartir Manifiesto de Flota (COP / Horarios)", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(strings.fleetShareManifestButton, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -383,13 +383,13 @@ fun FleetCoordinatorScreen(
                         Text(
                             text = stop.clientName,
                             style = MaterialTheme.typography.titleSmall,
-                            color = BogoColors.Navy,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             text = "$nodeName · ${stop.demandKg} kg · ${FormatUtils.dec1(stop.demandVolumeM3)} m³ · Ventana ${stop.windowStartHour}:00–${stop.windowEndHour}:00" +
                                 if (isUnassigned) " · SIN ASIGNAR" else "",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isUnassigned) BogoColors.AlertCrimson else BogoColors.TextSecondary,
+                            color = if (isUnassigned) BogoColors.AlertCrimson else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     TextButton(onClick = { onRemoveStop(stop.id) }) {
@@ -466,12 +466,12 @@ private fun VehicleAssignmentCard(
                         Text(
                             text = "${v.name} (Placa ••${v.plateLastDigit})",
                             style = MaterialTheme.typography.titleSmall,
-                            color = BogoColors.Navy,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
                             text = "${v.vehicleType.shortLabel} · Máx ${v.capacityKg} kg / ${FormatUtils.dec1(v.capacityVolumeM3)} m³ · $${FormatUtils.thousands(v.hourlyOperatingCostCop)}/h",
                             style = MaterialTheme.typography.labelSmall,
-                            color = BogoColors.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -495,7 +495,7 @@ private fun VehicleAssignmentCard(
                     Text(
                         text = "Peso: ${assignment.totalLoadKg}/${v.capacityKg} kg (${assignment.capacityUtilizationPct}%)",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     LinearProgressIndicator(
                         progress = { kgProgress },
@@ -504,14 +504,14 @@ private fun VehicleAssignmentCard(
                             .height(6.dp)
                             .clip(RoundedCornerShape(4.dp)),
                         color = routeColor,
-                        trackColor = BogoColors.SurfaceBg,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = "Vol: ${FormatUtils.dec1(assignment.totalVolumeM3)}/${FormatUtils.dec1(v.capacityVolumeM3)} m³ (${assignment.volumeUtilizationPct}%)",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     LinearProgressIndicator(
                         progress = { volProgress },
@@ -520,13 +520,13 @@ private fun VehicleAssignmentCard(
                             .height(6.dp)
                             .clip(RoundedCornerShape(4.dp)),
                         color = BogoColors.TransitBlue,
-                        trackColor = BogoColors.SurfaceBg,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     )
                 }
             }
 
             if (assignment.scheduledStops.isNotEmpty()) {
-                HorizontalDivider(color = BogoColors.BorderLight)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     assignment.scheduledStops.forEachIndexed { idx, sched ->
                         val nodeName = catalog.nodesById[sched.stop.nodeId]?.shortName ?: sched.stop.nodeId
@@ -537,7 +537,7 @@ private fun VehicleAssignmentCard(
                             Text(
                                 text = "${idx + 1}. $nodeName (${sched.stop.demandKg} kg · ${FormatUtils.dec1(sched.stop.demandVolumeM3)} m³)",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
@@ -551,13 +551,13 @@ private fun VehicleAssignmentCard(
                 }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = BogoColors.SurfaceBg,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = "Desglose COP: Energía $${FormatUtils.thousands(assignment.energyCostCop)} + Operación $${FormatUtils.thousands(assignment.timeOperatingCostCop)} · ${FormatUtils.dec1(assignment.totalDistanceKm)} km · ${assignment.totalDurationMin.roundToInt()} min",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                     )
                 }
@@ -565,7 +565,7 @@ private fun VehicleAssignmentCard(
                 Text(
                     text = assignment.statusNote,
                     style = MaterialTheme.typography.bodySmall,
-                    color = BogoColors.TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -660,12 +660,12 @@ private fun AddFleetVehicleDialog(
                     listOf(0, 2, 4, 6, 8, 9).forEach { d ->
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (digit == d) BogoColors.Navy else BogoColors.SurfaceBg,
+                            color = if (digit == d) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.clickable { digit = d },
                         ) {
                             Text(
                                 text = "$d",
-                                color = if (digit == d) BogoColors.Gold else BogoColors.TextPrimary,
+                                color = if (digit == d) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }
@@ -678,12 +678,12 @@ private fun AddFleetVehicleDialog(
                     listOf(VehicleType.CARGO_TRUCK, VehicleType.ELECTRIC_CAR, VehicleType.HYBRID_CAR, VehicleType.DIESEL_CAR).forEach { vt ->
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (type == vt) BogoColors.Navy else BogoColors.SurfaceBg,
+                            color = if (type == vt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.clickable { type = vt },
                         ) {
                             Text(
                                 text = vt.shortLabel,
-                                color = if (type == vt) Color.White else BogoColors.TextPrimary,
+                                color = if (type == vt) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                             )
@@ -779,13 +779,13 @@ private fun AddDeliveryStopDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) BogoColors.GoldSoft else BogoColors.SurfaceBg)
+                                .background(if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable { selectedNodeId = node.id }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(node.shortName, style = MaterialTheme.typography.labelMedium, color = BogoColors.Navy)
-                            Text(node.locality, style = MaterialTheme.typography.labelSmall, color = BogoColors.TextSecondary)
+                            Text(node.shortName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text(node.locality, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

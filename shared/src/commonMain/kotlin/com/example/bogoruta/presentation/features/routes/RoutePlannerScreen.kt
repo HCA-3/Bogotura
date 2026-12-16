@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bogoruta.core.i18n.LocalBogoStrings
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
 import com.example.bogoruta.core.util.ReportExportFormatter
@@ -133,6 +134,7 @@ fun RoutePlannerScreen(
     var pickerMode by remember { mutableStateOf<String?>(null) } // "origin" | "destination" | null
     var showTurnByTurn by remember { mutableStateOf(true) }
     var showIncidentDialog by remember { mutableStateOf(false) }
+    val strings = LocalBogoStrings.current
 
     val originNode = catalog.nodesById[originId]
     val destNode = catalog.nodesById[destinationId]
@@ -196,7 +198,7 @@ fun RoutePlannerScreen(
                             Text(
                                 text = "${currentStep.speedLimitKmh}",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Black,
                             )
                             Text(
@@ -246,19 +248,19 @@ fun RoutePlannerScreen(
                             Text(
                                 text = "$remMin min restantes · ${FormatUtils.dec1(remKm)} km",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = BogoColors.Navy,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.ExtraBold,
                             )
                             Text(
                                 text = "Destino: ${destNode?.shortName ?: destinationId} · Seguridad ${activeRoute.safetyScore}/100",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BogoColors.TextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (voiceGuidanceEnabled) BogoColors.SafeEmeraldSoft else BogoColors.SurfaceBg,
+                                color = if (voiceGuidanceEnabled) BogoColors.SafeEmeraldSoft else MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier
                                     .height(48.dp)
                                     .clickable { onToggleVoice(!voiceGuidanceEnabled) },
@@ -268,8 +270,8 @@ fun RoutePlannerScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = if (voiceGuidanceEnabled) "🔊 Voz" else "🔇 Mudo",
-                                        color = if (voiceGuidanceEnabled) BogoColors.SafeEmerald else BogoColors.TextMuted,
+                                        text = if (voiceGuidanceEnabled) strings.voiceOnLabel else strings.voiceOffLabel,
+                                        color = if (voiceGuidanceEnabled) BogoColors.SafeEmerald else MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                     )
@@ -287,7 +289,7 @@ fun RoutePlannerScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = "+ Reportar",
+                                        text = "+ ${strings.reportIncidentButton}",
                                         color = BogoColors.WarningAmber,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
@@ -307,17 +309,17 @@ fun RoutePlannerScreen(
                                 .weight(1f)
                                 .height(48.dp),
                         ) {
-                            Text("◀ Ant.")
+                            Text("◀ ${strings.prevStepButton}", maxLines = 1)
                         }
                         Button(
                             onClick = onNextNavigationStep,
                             enabled = activeNavigationStepIndex < activeRoute.steps.lastIndex,
-                            colors = ButtonDefaults.buttonColors(containerColor = BogoColors.Navy),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp),
                         ) {
-                            Text("Sig. ▶", color = BogoColors.Gold)
+                            Text("${strings.nextStepButton} ▶", color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
                         }
                         Button(
                             onClick = onStopNavigation,
@@ -326,7 +328,7 @@ fun RoutePlannerScreen(
                                 .weight(1.1f)
                                 .height(48.dp),
                         ) {
-                            Text("Finalizar", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(strings.stopDrivingButton, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -372,15 +374,15 @@ fun RoutePlannerScreen(
                         ) {
                             EndpointField(
                                 dotColor = BogoColors.SafeEmerald,
-                                label = "ORIGEN",
-                                value = customOriginLabel ?: originNode?.name ?: "Seleccionar origen",
+                                label = strings.originLabel,
+                                value = customOriginLabel ?: originNode?.name ?: strings.originLabel,
                                 subtitle = originNode?.locality ?: "",
                                 onClick = { pickerMode = "origin" },
                             )
                             EndpointField(
                                 dotColor = BogoColors.Gold,
-                                label = "DESTINO",
-                                value = customDestinationLabel ?: destNode?.name ?: "Seleccionar destino",
+                                label = strings.destinationLabel,
+                                value = customDestinationLabel ?: destNode?.name ?: strings.destinationLabel,
                                 subtitle = destNode?.locality ?: "",
                                 onClick = { pickerMode = "destination" },
                             )
@@ -391,12 +393,12 @@ fun RoutePlannerScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(BogoColors.SurfaceBg),
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
                         ) {
                             Icon(
                                 imageVector = BogoIcons.Swap,
                                 contentDescription = "Invertir origen y destino",
-                                tint = BogoColors.Navy,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -429,16 +431,16 @@ fun RoutePlannerScreen(
                             val isDest = destinationId == fav.nodeId
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (isDest) BogoColors.GoldSoft else BogoColors.SurfaceBg,
+                                color = if (isDest) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                 border = androidx.compose.foundation.BorderStroke(
                                     1.dp,
-                                    if (isDest) BogoColors.GoldDark else BogoColors.BorderLight,
+                                    if (isDest) BogoColors.GoldDark else MaterialTheme.colorScheme.outline,
                                 ),
                                 modifier = Modifier.clickable { onDestinationChange(fav.nodeId) },
                             ) {
                                 Text(
                                     text = "★ ${fav.label}",
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -470,7 +472,7 @@ fun RoutePlannerScreen(
                             val selected = originId == preset.originId && destinationId == preset.destinationId
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (selected) BogoColors.Navy else BogoColors.SurfaceBg,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier.clickable {
                                     onOriginChange(preset.originId)
                                     onDestinationChange(preset.destinationId)
@@ -478,7 +480,7 @@ fun RoutePlannerScreen(
                             ) {
                                 Text(
                                     text = preset.label,
-                                    color = if (selected) BogoColors.Gold else BogoColors.TextSecondary,
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -505,7 +507,7 @@ fun RoutePlannerScreen(
                         color = if (active) BogoColors.NavyContainer else MaterialTheme.colorScheme.surface,
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (active) BogoColors.Gold else BogoColors.BorderLight,
+                            if (active) BogoColors.Gold else MaterialTheme.colorScheme.outline,
                         ),
                         modifier = Modifier.clickable { onScenarioChange(sc) },
                     ) {
@@ -529,7 +531,7 @@ fun RoutePlannerScreen(
                             )
                             Text(
                                 text = sc.shortLabel,
-                                color = if (active) Color.White else BogoColors.TextPrimary,
+                                color = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium,
                             )
                         }
@@ -661,13 +663,13 @@ fun RoutePlannerScreen(
                             color = if (active) accent else MaterialTheme.colorScheme.surface,
                             border = androidx.compose.foundation.BorderStroke(
                                 1.2.dp,
-                                if (active) accent else BogoColors.BorderLight,
+                                if (active) accent else MaterialTheme.colorScheme.outline,
                             ),
                             modifier = Modifier.clickable { onProfileChange(profile) },
                         ) {
                             Text(
                                 text = profile.shortTitle,
-                                color = if (active) Color.White else BogoColors.TextPrimary,
+                                color = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -717,14 +719,14 @@ fun RoutePlannerScreen(
                                 Text(
                                     text = "Alertas del Corredor (${activeRoute.warnings.size})",
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                             }
                             activeRoute.warnings.forEach { warn ->
                                 Text(
                                     text = "• $warn",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = BogoColors.TextPrimary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
@@ -818,14 +820,14 @@ private fun ReportIncidentDialog(
                     val active = t == selectedType
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (active) BogoColors.AlertCrimsonSoft else BogoColors.SurfaceBg,
+                        color = if (active) BogoColors.AlertCrimsonSoft else MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { selectedType = t },
                     ) {
                         Text(
                             text = t.label,
-                            color = if (active) BogoColors.AlertCrimson else BogoColors.TextPrimary,
+                            color = if (active) BogoColors.AlertCrimson else MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -843,13 +845,13 @@ private fun ReportIncidentDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) BogoColors.GoldSoft else BogoColors.SurfaceBg)
+                                .background(if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable { selectedNodeId = node.id }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(node.shortName, style = MaterialTheme.typography.labelMedium, color = BogoColors.Navy)
-                            Text(node.locality, style = MaterialTheme.typography.labelSmall, color = BogoColors.TextSecondary)
+                            Text(node.shortName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text(node.locality, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -878,7 +880,7 @@ private fun EndpointField(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(BogoColors.SurfaceBg)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -894,13 +896,13 @@ private fun EndpointField(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = BogoColors.TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
-                color = BogoColors.TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -909,7 +911,7 @@ private fun EndpointField(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = BogoColors.TextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -954,21 +956,21 @@ private fun RouteSummaryCard(
                         Text(
                             text = "${route.totalDurationMin.roundToInt()} min",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = BogoColors.Navy,
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 26.sp,
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "${FormatUtils.dec1(route.totalDistanceKm)} km",
                             style = MaterialTheme.typography.titleMedium,
-                            color = BogoColors.TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 3.dp),
                         )
                     }
                     Text(
                         text = "Demora BPR: +${route.trafficDelayMin.roundToInt()} min sobre flujo libre (${route.freeFlowDurationMin.roundToInt()} min)",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
@@ -996,7 +998,7 @@ private fun RouteSummaryCard(
                 }
             }
 
-            HorizontalDivider(color = BogoColors.BorderLight)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
             // 4 KPIs técnicos de ingeniería
             Row(
@@ -1036,7 +1038,7 @@ private fun RouteSummaryCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(BogoColors.SurfaceBg)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
@@ -1048,7 +1050,7 @@ private fun RouteSummaryCard(
                     Text(
                         text = "${vehicle.vehicleType.shortLabel} · Energía ~$${FormatUtils.thousands(routeCostCop)} COP · CO₂ ${FormatUtils.dec2(route.co2Kg)} kg",
                         style = MaterialTheme.typography.labelMedium,
-                        color = BogoColors.Navy,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -1074,7 +1076,7 @@ private fun RouteSummaryCard(
                         text = "Costo generalizado C(e,t,v): ${FormatUtils.dec1(route.totalGeneralizedCost)}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = BogoColors.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -1106,7 +1108,7 @@ private fun MetricMiniBox(
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall,
-            color = BogoColors.TextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
     }
@@ -1145,7 +1147,7 @@ private fun PicoYPlacaBannerCard(route: RouteResult) {
             Text(
                 text = pyp.detail,
                 style = MaterialTheme.typography.bodySmall,
-                color = BogoColors.TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (pyp.parkAndRideRecommended && route.nearestParkAndRideStation != null) {
                 val st = route.nearestParkAndRideStation
@@ -1169,7 +1171,7 @@ private fun PicoYPlacaBannerCard(route: RouteResult) {
                         Text(
                             text = "Park & Ride sugerido: Estación TM ${st.name} (Troncal ${st.trunkLine}, ${st.address})",
                             style = MaterialTheme.typography.labelSmall,
-                            color = BogoColors.Navy,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -1211,7 +1213,7 @@ private fun RouteStepRow(index: Int, step: RouteStep) {
                 Text(
                     text = step.instruction,
                     style = MaterialTheme.typography.titleSmall,
-                    color = BogoColors.TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(3.dp))
                 Row(
@@ -1221,7 +1223,7 @@ private fun RouteStepRow(index: Int, step: RouteStep) {
                     Text(
                         text = "${FormatUtils.dec1(step.distanceMeters / 1000.0)} km · ${(step.durationSeconds / 60.0).roundToInt()} min · ${step.effectiveSpeedKmh.roundToInt()} km/h",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BogoColors.TextSecondary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = "ICP ${step.pciScore}",
@@ -1299,7 +1301,7 @@ private fun NodePickerDialog(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = if (searchingOsm) "Buscando dirección en Bogotá..." else "🔍 Buscar dirección exacta (OSM)",
+                            text = if (searchingOsm) "..." else LocalBogoStrings.current.searchRealAddressButton,
                             color = Color.White,
                             style = MaterialTheme.typography.labelMedium,
                         )
@@ -1339,12 +1341,12 @@ private fun NodePickerDialog(
                                 Text(
                                     text = "📍 ${place.shortName}",
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = place.displayName,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BogoColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -1357,7 +1359,7 @@ private fun NodePickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) BogoColors.GoldSoft else BogoColors.SurfaceBg)
+                                .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable { onSelect(node) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1367,16 +1369,16 @@ private fun NodePickerDialog(
                                 Text(
                                     text = node.name,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = BogoColors.Navy,
+                                    color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
                                     text = "${node.locality} · Zona ${node.zone}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BogoColors.TextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (isSelected) {
-                                Text("✓", color = BogoColors.Navy, fontWeight = FontWeight.Bold)
+                                Text("✓", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
