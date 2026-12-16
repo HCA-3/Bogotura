@@ -1,17 +1,24 @@
 package com.example.bogoruta
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import bogoruta.shared.generated.resources.Res
+import bogoruta.shared.generated.resources.logo_bogoruta_mark
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -225,27 +232,37 @@ private fun BogoTopBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(Res.drawable.logo_bogoruta_mark),
+                    contentDescription = "Logo BogoRuta",
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "Bogo",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = "Ruta",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color(0xFF22D3EE),
+                        )
+                    }
                     Text(
-                        text = "Bogo",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
-                    )
-                    Text(
-                        text = "Ruta",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = BogoColors.Gold,
+                        text = "Ruteo Inteligente Multicriterio · Bogotá D.C.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.78f),
                     )
                 }
-                Text(
-                    text = "Ruteo Inteligente Multicriterio · Bogotá D.C.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.78f),
-                )
             }
 
             Row(
