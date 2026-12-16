@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bogoruta.domain.engine.BsreRoutingEngine
+import com.example.bogoruta.di.AppContainer
 import com.example.bogoruta.domain.engine.PicoYPlacaEvaluator
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
@@ -47,7 +47,7 @@ import com.example.bogoruta.presentation.theme.BogoRutaTheme
 @Composable
 @Preview
 fun App() {
-    val engine = remember { BsreRoutingEngine() }
+    val engine = remember { AppContainer.routingEngine }
     var uiState by remember { mutableStateOf(BogoRutaUiState()) }
 
     val activeRoute = remember(

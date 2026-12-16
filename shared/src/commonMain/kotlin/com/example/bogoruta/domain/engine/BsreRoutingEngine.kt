@@ -1,7 +1,6 @@
 package com.example.bogoruta.domain.engine
 
-import com.example.bogoruta.data.repository.BogotaMobilityRepository
-import com.example.bogoruta.data.repository.DefaultBogotaMobilityRepository
+import com.example.bogoruta.domain.repository.BogotaMobilityRepository
 import com.example.bogoruta.domain.model.BsreWeights
 import com.example.bogoruta.domain.model.CorridorBenchmarkItem
 import com.example.bogoruta.domain.model.GeoPoint
@@ -27,7 +26,7 @@ import kotlin.math.roundToInt
  * Con curva BPR de congestión: T(e, t) = T_0 * [1 + alpha * (V / C_eff)^beta]
  */
 class BsreRoutingEngine(
-    private val repository: BogotaMobilityRepository = DefaultBogotaMobilityRepository,
+    private val repository: BogotaMobilityRepository,
 ) {
     private val nodes: List<RoadNode> = repository.nodes
     private val segments: List<RoadSegment> = repository.segments

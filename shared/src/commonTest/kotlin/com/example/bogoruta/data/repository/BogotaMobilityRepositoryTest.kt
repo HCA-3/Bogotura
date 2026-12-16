@@ -1,12 +1,13 @@
 package com.example.bogoruta.data.repository
 
+import com.example.bogoruta.domain.repository.BogotaMobilityRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BogotaMobilityRepositoryTest {
 
-    private val repo: BogotaMobilityRepository = DefaultBogotaMobilityRepository
+    private val repo: BogotaMobilityRepository = LocalBogotaMobilityRepository()
 
     @Test
     fun exposesAllVerifiedBogotaOpenDatasets() {

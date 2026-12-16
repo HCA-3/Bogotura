@@ -1,5 +1,6 @@
 package com.example.bogoruta.domain.engine
 
+import com.example.bogoruta.data.repository.LocalBogotaMobilityRepository
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
@@ -11,7 +12,7 @@ import kotlin.test.assertTrue
 
 class BsreRoutingEngineTest {
 
-    private val engine = BsreRoutingEngine()
+    private val engine = BsreRoutingEngine(LocalBogotaMobilityRepository())
 
     @Test
     fun calculatesValidMulticriteriaRoutesAcrossBogota() {
