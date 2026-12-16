@@ -83,13 +83,15 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
             private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
             override fun loadSettings(): PersistedSettings? {
-                if (!prefs.contains("plate_digit")) return null
+                if (!prefs.contains("plate_digit") && !prefs.contains("terms_accepted_v31")) return null
+                val legacyDark = prefs.getBoolean("dark_theme", false)
+                val themeMode = prefs.getString("theme_mode", null) ?: if (legacyDark) "DARK" else "SYSTEM"
                 return PersistedSettings(
                     plateLastDigit = InputSanitizer.sanitizePlateDigit(prefs.getInt("plate_digit", 4)),
                     vehicleTypeName = prefs.getString("vehicle_type", "GASOLINE_CAR") ?: "GASOLINE_CAR",
                     hasPicoYPlacaSolidario = prefs.getBoolean("pyp_solidario", false),
                     avoidTolls = prefs.getBoolean("avoid_tolls", false),
-                    darkTheme = prefs.getBoolean("dark_theme", false),
+                    darkTheme = legacyDark,
                     privacyMode = prefs.getBoolean("privacy_mode", false),
                     voiceEnabled = prefs.getBoolean("voice_enabled", true),
                     mapModeName = prefs.getString("map_mode", "OSM_STREET") ?: "OSM_STREET",
@@ -100,6 +102,10 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
                     encodedFleetVehicles = prefs.getString("fleet_vehicles_v3", null),
                     encodedDeliveryStops = prefs.getString("delivery_stops_v3", null),
                     encodedIncidents = prefs.getString("citizen_incidents_v3", null),
+                    themeModeName = themeMode,
+                    languageCode = prefs.getString("language_code", "system") ?: "system",
+                    termsAccepted = prefs.getBoolean("terms_accepted_v31", false),
+                    termsVersion = prefs.getString("terms_version", "") ?: "",
                 )
             }
 
@@ -120,7 +126,25 @@ actual fun rememberPlatformServices(): BogoPlatformServices {
                     .putString("fleet_vehicles_v3", settings.encodedFleetVehicles)
                     .putString("delivery_stops_v3", settings.encodedDeliveryStops)
                     .putString("citizen_incidents_v3", settings.encodedIncidents)
+                    .putString("theme_mode", settings.themeModeName)
+                    .putString("language_code", settings.languageCode)
+                    .putBoolean("terms_accepted_v31", settings.termsAccepted)
+                    .putString("terms_version", settings.termsVersion)
                     .apply()
+            }
+
+            override fun getSystemLanguageCode(): String {
+                return Locale.getDefault().language.ifBlank { "es" }
+            }
+
+            override fun setSpeechLanguage(bcp47Tag: String) {
+                if (!ttsState.second()) return
+                val locale = Locale.forLanguageTag(bcp47Tag)
+                val res = ttsState.first.setLanguage(locale)
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    val langOnly = bcp47Tag.substringBefore("-").ifBlank { "es" }
+                    ttsState.first.setLanguage(Locale.forLanguageTag(langOnly))
+                }
             }
 
             override fun speakNavigation(text: String) {

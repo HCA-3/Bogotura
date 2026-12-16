@@ -19,18 +19,24 @@ data class PersistedSettings(
     val encodedFleetVehicles: String? = null,
     val encodedDeliveryStops: String? = null,
     val encodedIncidents: String? = null,
+    val themeModeName: String = if (darkTheme) "DARK" else "SYSTEM",
+    val languageCode: String = "system",
+    val termsAccepted: Boolean = false,
+    val termsVersion: String = "",
 )
 
 /**
  * Servicios nativos de plataforma multiplataforma:
- * - Persistencia local privada completa (preferencias, flotas, entregas, incidentes y onboarding)
- * - Guía por voz offline (TextToSpeech español Colombia)
+ * - Persistencia local privada completa (preferencias, tema, idioma, T&C, flotas, entregas, incidentes y onboarding)
+ * - Guía por voz offline (TextToSpeech multi-idioma sincronizado con la preferencia activa)
  * - Compartir manifiestos y benchmarks (Android Share Sheet)
  * - Ubicación GPS puntual y seguimiento GPS continuo en Modo Conducción Activa
  */
 interface BogoPlatformServices {
     fun loadSettings(): PersistedSettings?
     fun saveSettings(settings: PersistedSettings)
+    fun getSystemLanguageCode(): String
+    fun setSpeechLanguage(bcp47Tag: String)
     fun speakNavigation(text: String)
     fun stopSpeaking()
     fun shareText(title: String, content: String)

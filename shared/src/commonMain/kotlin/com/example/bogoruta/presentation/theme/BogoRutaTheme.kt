@@ -1,5 +1,6 @@
 package com.example.bogoruta.presentation.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.example.bogoruta.core.preferences.AppThemeMode
 
 object BogoColors {
     val Navy = Color(0xFF0A1D37)
@@ -85,6 +87,28 @@ private val DarkColorScheme = darkColorScheme(
     onError = Color(0xFF450A0A),
 )
 
+private val HighContrastColorScheme = lightColorScheme(
+    primary = Color(0xFF001B44),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFCCE0FF),
+    onPrimaryContainer = Color(0xFF00112E),
+    secondary = Color(0xFF92400E),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFE5A3),
+    onSecondaryContainer = Color(0xFF1F0D00),
+    tertiary = Color(0xFF065F46),
+    onTertiary = Color.White,
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF000000),
+    surface = Color(0xFFF8FAFC),
+    onSurface = Color(0xFF000000),
+    surfaceVariant = Color(0xFFE2E8F0),
+    onSurfaceVariant = Color(0xFF111827),
+    outline = Color(0xFF111827),
+    error = Color(0xFF991B1B),
+    onError = Color.White,
+)
+
 private val BogoTypography = Typography(
     headlineMedium = TextStyle(
         fontWeight = FontWeight.ExtraBold,
@@ -131,11 +155,29 @@ private val BogoTypography = Typography(
 
 @Composable
 fun BogoRutaTheme(
-    darkTheme: Boolean = false,
+    darkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
+    BogoRutaTheme(
+        themeMode = if (darkTheme) AppThemeMode.DARK else AppThemeMode.LIGHT,
+        content = content,
+    )
+}
+
+@Composable
+fun BogoRutaTheme(
+    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    content: @Composable () -> Unit,
+) {
+    val systemDark = isSystemInDarkTheme()
+    val scheme = when (themeMode) {
+        AppThemeMode.SYSTEM -> if (systemDark) DarkColorScheme else LightColorScheme
+        AppThemeMode.LIGHT -> LightColorScheme
+        AppThemeMode.DARK -> DarkColorScheme
+        AppThemeMode.HIGH_CONTRAST -> HighContrastColorScheme
+    }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        colorScheme = scheme,
         typography = BogoTypography,
         content = content,
     )
