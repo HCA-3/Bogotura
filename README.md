@@ -1,31 +1,56 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# BogoRuta — Motor de Ruteo Inteligente Multicriterio para Bogotá D.C.
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
-
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
-
-### Running the apps
-
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
-
-- Android app: `./gradlew :androidApp:assembleDebug`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
-
-### Running tests
-
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
-
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+Aplicación **Kotlin Multiplatform (Android & iOS)** con interfaz **Compose Multiplatform (Material 3)** que materializa el **Bogotá Smart Routing Engine (BSRE)** formulado en el trabajo de grado de Ingeniería Industrial (Universidad Católica de Colombia).
 
 ---
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Fundamento Matemático (BSRE)
+
+A diferencia de los navegadores tradicionales que optimizan únicamente el tiempo de viaje, **BogoRuta** minimiza una función de costo generalizado multicriterio sobre la red vial dirigida de Bogotá D.C.:
+
+$$C(e, t, v) = w_t \cdot T(e, t) + w_d \cdot D(e) + w_{seg} \cdot S_{riesgo}(e) + w_{pav} \cdot P_{deterioro}(e) + w_{cam} \cdot C_{camara}(e, v) + w_{eco} \cdot E_{consumo}(e, v) + R_{pyp}(e, t, v)$$
+
+* **Curva BPR de congestión urbana:** $T(e, t) = T_0 \cdot [1 + 0.15 \cdot (V / C_{eff})^4]$, incorporando reducción de capacidad por frentes de obra PMT (Primera Línea del Metro e IDU).
+* **5 perfiles de navegación + modo convencional de comparación:**
+  1. **BSRE Equilibrada**
+  2. **Ruta Segura (Safe Routing)** — prioriza corredores iluminados y minimiza exposición a zonas IPAT/ANSV.
+  3. **Protección Mecánica (Pavimento ICP)** — evita tramos deteriorados y obras severas.
+  4. **Cero Infracciones** — alerta y minimiza pasos por Cámaras Salvavidas SDM.
+  5. **Eco / Vehículo Eléctrico** — modela consumo energético (L o kWh), regeneración en pendientes y emisiones de CO₂.
+
+---
+
+## Datos Abiertos Oficiales Integrados (Capa ETL)
+
+Generados mediante [`tools/etl_bogota_data.py`](./tools/etl_bogota_data.py) a partir de las 19 bases oficiales verificadas y depuradas:
+
+| Capa Geoespacial | Fuente Oficial | Registros Integrados |
+| :--- | :--- | :---: |
+| **Siniestralidad Vial Histórica (IPAT)** | Secretaría Distrital de Movilidad (SDM) | **199.143** (30 hotspots + 20 localidades) |
+| **Cámaras Salvavidas (Fotodetección)** | SDM / SIMUR | **128** puntos georreferenciados |
+| **Estaciones Troncales TransMilenio** | TransMilenio S.A. (GIS) | **152** estaciones (Park & Ride) |
+| **Sensores de Aforo Vehicular** | Centro de Gestión de Tránsito (CGT) | **20** estaciones sensorizadas |
+| **Ciclovía Recreativa (Domingos 7–14h)** | IDRD / IDU | **16** corredores (127 km) |
+| **Frentes de Obra PMT** | Empresa Metro de Bogotá / IDU | **8** zonas críticas activas |
+| **Grafo Vial Arterial de Bogotá** | IDECA POT + OpenStreetMap | **44** nodos / **158** arcos dirigidos |
+
+---
+
+## Módulos de la Aplicación
+
+1. **Rutas:** Mapa vectorial interactivo de Bogotá (zoom, paneo, 6 capas activables), selector de origen/destino con 44 nodos y corredores críticos de la tesis, simulador horario (Pico AM/PM, Valle, Nocturno, Domingo Ciclovía), comparación BSRE vs Solo Tiempo y guía giro a giro.
+2. **Datos:** Observatorio interactivo y buscador sobre las 128 Cámaras Salvavidas, top localidades y hotspots IPAT, 152 estaciones de TransMilenio, obras PMT, Ciclovía y sensores CGT.
+3. **Vehículo:** Placa interactiva colombiana, calculadora normativa de **Pico y Placa Bogotá** (días pares/impares, exenciones Eléctrico/Híbrido/Moto, Pico y Placa Solidario) y modelo energético por tipo de vehículo.
+4. **Motor BSRE:** Formulación matemática interactiva con sliders en vivo para los pesos $w_i$ y benchmark experimental en tiempo real de los corredores críticos (**Autopista Norte**, **Av. Boyacá**, **Av. Ciudad de Cali** y **Centro → El Dorado**).
+
+---
+
+## Compilación y Pruebas
+
+```bash
+# Ejecutar pruebas unitarias del motor BSRE y Pico y Placa
+./gradlew :shared:testAndroidHostTest
+
+# Compilar APK Debug para Android
+./gradlew :androidApp:assembleDebug
+```
