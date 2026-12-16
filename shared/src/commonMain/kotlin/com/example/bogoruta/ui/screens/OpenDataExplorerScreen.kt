@@ -1,0 +1,554 @@
+package com.example.bogoruta.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.bogoruta.data.BogotaOpenDataCatalog
+import com.example.bogoruta.ui.FormatUtils
+import com.example.bogoruta.ui.theme.BogoColors
+import kotlin.math.roundToInt
+
+private enum class DataCategory(val label: String) {
+    CAMERAS("Cámaras SDM (128)"),
+    IPAT("Siniestros IPAT"),
+    TRANSMILENIO("TransMilenio (152)"),
+    PMT("Obras PMT (8)"),
+    CICLOVIA("Ciclovía (16)"),
+    CGT("Aforos CGT (20)"),
+}
+
+@Composable
+fun OpenDataExplorerScreen(modifier: Modifier = Modifier) {
+    var selectedCategory by remember { mutableStateOf(DataCategory.CAMERAS) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val q = searchQuery.trim().lowercase()
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // 1. Resumen de auditoría de datos de la tesis
+        item {
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = BogoColors.Navy),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Observatorio de Datos Abiertos · Bogotá D.C.",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BogoColors.Gold,
+                    )
+                    Text(
+                        text = "Capas geoespaciales oficiales verificadas y depuradas (IDECA, SDM, SIMUR, TransMilenio, IDU, ANSV).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        DataKpiPill(
+                            value = FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_RECORDS),
+                            label = "Siniestros IPAT",
+                            modifier = Modifier.weight(1.2f),
+                        )
+                        DataKpiPill(
+                            value = "${BogotaOpenDataCatalog.speedCameras.size}",
+                            label = "Cámaras",
+                            modifier = Modifier.weight(0.9f),
+                        )
+                        DataKpiPill(
+                            value = "${BogotaOpenDataCatalog.transitStations.size}",
+                            label = "Est. TM",
+                            modifier = Modifier.weight(0.9f),
+                        )
+                        DataKpiPill(
+                            value = "${BogotaOpenDataCatalog.TOTAL_ROUTING_VARIABLES}",
+                            label = "Variables",
+                            modifier = Modifier.weight(0.9f),
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Chips de categorías
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (cat in DataCategory.entries) {
+                    val active = cat == selectedCategory
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (active) BogoColors.Navy else MaterialTheme.colorScheme.surface,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (active) BogoColors.Gold else BogoColors.BorderLight,
+                        ),
+                        modifier = Modifier.clickable {
+                            selectedCategory = cat
+                            searchQuery = ""
+                        },
+                    ) {
+                        Text(
+                            text = cat.label,
+                            color = if (active) Color.White else BogoColors.TextPrimary,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Buscador contextual
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Filtrar por corredor, dirección o localidad...") },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        // 4. Listado según categoría
+        when (selectedCategory) {
+            DataCategory.CAMERAS -> {
+                val filtered = BogotaOpenDataCatalog.speedCameras.filter {
+                    q.isEmpty() || it.address.lowercase().contains(q) || it.corridor.lowercase().contains(q)
+                }
+                item {
+                    Text(
+                        text = "Mostrando ${filtered.size} Cámaras Salvavidas oficiales (SDM / SIMUR)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BogoColors.TextSecondary,
+                    )
+                }
+                items(filtered, key = { "${it.id}_${it.address}" }) { cam ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = cam.address,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = BogoColors.Navy,
+                                )
+                                Text(
+                                    text = "${cam.corridor} · ${cam.cameraType} · ${cam.status}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = BogoColors.TextSecondary,
+                                )
+                                Text(
+                                    text = "Infracciones: ${cam.infractions}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = BogoColors.TextMuted,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (cam.speedLimitKmh <= 30) BogoColors.AlertCrimsonSoft else BogoColors.GoldSoft,
+                            ) {
+                                Text(
+                                    text = "${cam.speedLimitKmh} km/h",
+                                    color = if (cam.speedLimitKmh <= 30) BogoColors.AlertCrimson else BogoColors.GoldDark,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            DataCategory.IPAT -> {
+                val topLocs = BogotaOpenDataCatalog.localityCrashStats.take(10)
+                val maxLocTotal = (topLocs.firstOrNull()?.totalCrashes ?: 1).toFloat()
+                item {
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "Top 10 Localidades con Mayor Siniestralidad IPAT",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = BogoColors.Navy,
+                            )
+                            Text(
+                                text = "Total histórico SDM: ${FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_RECORDS)} registros · " +
+                                    "${FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_INJURED)} con heridos · " +
+                                    "${FormatUtils.thousands(BogotaOpenDataCatalog.TOTAL_IPAT_FATAL)} fatales.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BogoColors.TextSecondary,
+                            )
+                            topLocs.forEach { loc ->
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(
+                                            text = loc.locality,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = BogoColors.TextPrimary,
+                                        )
+                                        Text(
+                                            text = "${FormatUtils.thousands(loc.totalCrashes)} (${loc.fatalCrashes} fatales)",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = BogoColors.AlertCrimson,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { loc.totalCrashes / maxLocTotal },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
+                                        color = BogoColors.AlertCrimson,
+                                        trackColor = BogoColors.AlertCrimsonSoft,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                val filteredHs = BogotaOpenDataCatalog.crashHotspots.filter {
+                    q.isEmpty() || it.name.lowercase().contains(q) || it.locality.lowercase().contains(q)
+                }
+                item {
+                    Text(
+                        text = "Clústeres Espaciales Críticos (${filteredHs.size} hotspots)",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+                items(filteredHs, key = { it.id }) { hs ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${hs.id} · ${hs.name}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = BogoColors.Navy,
+                                )
+                                Text(
+                                    text = "${hs.locality} · ${hs.totalCrashes} siniestros · ${hs.injuredCrashes} heridos · ${hs.fatalCrashes} fatales",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = BogoColors.TextSecondary,
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = BogoColors.AlertCrimsonSoft,
+                            ) {
+                                Text(
+                                    text = "Riesgo ${(hs.riskScore * 100).roundToInt()}%",
+                                    color = BogoColors.AlertCrimson,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            DataCategory.TRANSMILENIO -> {
+                val filtered = BogotaOpenDataCatalog.transitStations.filter {
+                    q.isEmpty() || it.name.lowercase().contains(q) || it.trunkLine.lowercase().contains(q) || it.address.lowercase().contains(q)
+                }
+                item {
+                    Text(
+                        text = "Estaciones Troncales TransMilenio (${filtered.size}) — Integración Park & Ride",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BogoColors.TextSecondary,
+                    )
+                }
+                items(filtered, key = { "${it.code}_${it.name}" }) { st ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = st.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = BogoColors.Navy,
+                                )
+                                Text(
+                                    text = "Troncal ${st.trunkLine} · ${st.address} · ${st.wagons} vagón(es)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = BogoColors.TextSecondary,
+                                )
+                            }
+                            if (st.hasBikeParking || st.bikeCapacity > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = BogoColors.SafeEmeraldSoft,
+                                ) {
+                                    Text(
+                                        text = "Bici ${if (st.bikeCapacity > 0) st.bikeCapacity else "Sí"}",
+                                        color = BogoColors.SafeEmerald,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            DataCategory.PMT -> {
+                val filtered = BogotaOpenDataCatalog.roadWorksPmt.filter {
+                    q.isEmpty() || it.name.lowercase().contains(q) || it.corridor.lowercase().contains(q)
+                }
+                items(filtered, key = { it.id }) { rw ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = rw.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = BogoColors.Navy,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (rw.impactLevel == "Crítico") BogoColors.AlertCrimsonSoft else BogoColors.WarningAmberSoft,
+                                ) {
+                                    Text(
+                                        text = "${rw.impactLevel} (-${(rw.capacityReductionFactor * 100).roundToInt()}% cap.)",
+                                        color = if (rw.impactLevel == "Crítico") BogoColors.AlertCrimson else BogoColors.WarningAmber,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "${rw.entity} · ${rw.corridor}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BogoColors.TransitBlue,
+                            )
+                            Text(
+                                text = rw.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = BogoColors.TextSecondary,
+                            )
+                        }
+                    }
+                }
+            }
+
+            DataCategory.CICLOVIA -> {
+                val filtered = BogotaOpenDataCatalog.cicloviaCorridors.filter {
+                    q.isEmpty() || it.name.lowercase().contains(q) || it.direction.lowercase().contains(q)
+                }
+                items(filtered, key = { it.id }) { cc ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "${cc.id} · ${cc.name}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = BogoColors.CicloviaViolet,
+                                )
+                                Text(
+                                    text = cc.schedule,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = BogoColors.Navy,
+                                )
+                            }
+                            Text(
+                                text = cc.direction,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = BogoColors.TextPrimary,
+                            )
+                            Text(
+                                text = cc.status,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BogoColors.TextMuted,
+                            )
+                        }
+                    }
+                }
+            }
+
+            DataCategory.CGT -> {
+                val filtered = BogotaOpenDataCatalog.trafficSensors.filter {
+                    q.isEmpty() || it.name.lowercase().contains(q) || it.locality.lowercase().contains(q)
+                }
+                items(filtered, key = { it.siteId }) { sensor ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = sensor.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = BogoColors.Navy,
+                                )
+                                Text(
+                                    text = "${sensor.address} · Localidad ${sensor.locality}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = BogoColors.TextSecondary,
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = BogoColors.EcoTealSoft,
+                            ) {
+                                Text(
+                                    text = "CGT #${sensor.siteId}",
+                                    color = BogoColors.EcoTeal,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+@Composable
+private fun DataKpiPill(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.10f))
+            .padding(vertical = 8.dp, horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            color = BogoColors.Gold,
+            fontWeight = FontWeight.ExtraBold,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.85f),
+            maxLines = 1,
+        )
+    }
+}
