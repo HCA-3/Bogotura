@@ -1,19 +1,23 @@
 package com.example.bogoruta.presentation.state
 
 import com.example.bogoruta.domain.model.BsreWeights
+import com.example.bogoruta.domain.model.IncidentType
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
+import com.example.bogoruta.domain.model.VehicleType
 import com.example.bogoruta.presentation.components.MapLayerVisibility
 
 /**
- * Eventos unidireccionales (UDF / MVI-lite) disparados por la interfaz de usuario
+ * Eventos unidireccionales (UDF) disparados por la interfaz de usuario
  * y procesados exclusivamente por BogoRutaViewModel.
  */
 sealed interface BogoRutaEvent {
     data class SelectTab(val tab: BogoTab) : BogoRutaEvent
     data object ToggleTheme : BogoRutaEvent
     data class TogglePrivacyMode(val enabled: Boolean) : BogoRutaEvent
+
+    // Ruteo punto a punto y Modo Conducción Activa
     data class SelectOrigin(val nodeId: String) : BogoRutaEvent
     data class SelectDestination(val nodeId: String) : BogoRutaEvent
     data object SwapEndpoints : BogoRutaEvent
@@ -25,4 +29,20 @@ sealed interface BogoRutaEvent {
     data object ResetWeights : BogoRutaEvent
     data class UpdateMapLayers(val layers: MapLayerVisibility) : BogoRutaEvent
     data class InspectCorridorOnMap(val originId: String, val destinationId: String) : BogoRutaEvent
+
+    data object StartNavigation : BogoRutaEvent
+    data object NextNavigationStep : BogoRutaEvent
+    data object PreviousNavigationStep : BogoRutaEvent
+    data object StopNavigation : BogoRutaEvent
+
+    // Reportes ciudadanos en vivo (crowdsourcing)
+    data class ReportIncident(val nodeId: String, val type: IncidentType, val note: String = "") : BogoRutaEvent
+    data class DismissIncident(val incidentId: String) : BogoRutaEvent
+
+    // Coordinación de flotas multi-vehículo con capacidad (CVRP)
+    data class SelectFleetDepot(val nodeId: String) : BogoRutaEvent
+    data class AddFleetVehicle(val name: String, val plateDigit: Int, val capacityKg: Int, val type: VehicleType) : BogoRutaEvent
+    data class RemoveFleetVehicle(val vehicleId: String) : BogoRutaEvent
+    data class AddDeliveryStop(val nodeId: String, val clientName: String, val demandKg: Int) : BogoRutaEvent
+    data class RemoveDeliveryStop(val stopId: String) : BogoRutaEvent
 }

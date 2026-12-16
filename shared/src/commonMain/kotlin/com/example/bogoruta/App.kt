@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.bogoruta.core.security.PrivacyMasker
 import com.example.bogoruta.di.AppContainer
 import com.example.bogoruta.presentation.features.enginelab.BsreEngineLabScreen
+import com.example.bogoruta.presentation.features.fleet.FleetCoordinatorScreen
 import com.example.bogoruta.presentation.features.opendata.OpenDataExplorerScreen
 import com.example.bogoruta.presentation.features.routes.RoutePlannerScreen
 import com.example.bogoruta.presentation.features.vehicle.VehiclePicoYPlacaScreen
@@ -49,54 +50,60 @@ fun App(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pypStatus = uiState.picoYPlacaStatus
+    val hideChromeForDriving = uiState.isNavigating && uiState.activeTab == BogoTab.ROUTES
 
     BogoRutaTheme(darkTheme = uiState.darkTheme) {
         Scaffold(
             topBar = {
-                BogoTopBar(
-                    plateBadgeText = PrivacyMasker.formatTopBarBadge(
-                        lastDigit = uiState.vehicle.plateLastDigit,
+                if (!hideChromeForDriving) {
+                    BogoTopBar(
+                        plateBadgeText = PrivacyMasker.formatTopBarBadge(
+                            lastDigit = uiState.vehicle.plateLastDigit,
+                            isRestricted = pypStatus?.isRestricted == true,
+                            privacyMode = uiState.privacyMode,
+                        ),
                         isRestricted = pypStatus?.isRestricted == true,
-                        privacyMode = uiState.privacyMode,
-                    ),
-                    isRestricted = pypStatus?.isRestricted == true,
-                    darkTheme = uiState.darkTheme,
-                    onToggleTheme = { viewModel.onEvent(BogoRutaEvent.ToggleTheme) },
-                    onTapPicoYPlaca = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.VEHICLE)) },
-                )
+                        darkTheme = uiState.darkTheme,
+                        onToggleTheme = { viewModel.onEvent(BogoRutaEvent.ToggleTheme) },
+                        onTapPicoYPlaca = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.VEHICLE)) },
+                    )
+                }
             },
             bottomBar = {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 4.dp,
-                ) {
-                    BogoTab.entries.forEach { tab ->
-                        val selected = tab == uiState.activeTab
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { viewModel.onEvent(BogoRutaEvent.SelectTab(tab)) },
-                            icon = {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tab.label,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = tab.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = BogoColors.Navy,
-                                selectedTextColor = if (uiState.darkTheme) BogoColors.Gold else BogoColors.Navy,
-                                indicatorColor = BogoColors.GoldSoft,
-                                unselectedIconColor = BogoColors.TextMuted,
-                                unselectedTextColor = BogoColors.TextMuted,
-                            ),
-                        )
+                if (!hideChromeForDriving) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 4.dp,
+                    ) {
+                        BogoTab.entries.forEach { tab ->
+                            val selected = tab == uiState.activeTab
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { viewModel.onEvent(BogoRutaEvent.SelectTab(tab)) },
+                                icon = {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = tab.label,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = BogoColors.Navy,
+                                    selectedTextColor = if (uiState.darkTheme) BogoColors.Gold else BogoColors.Navy,
+                                    indicatorColor = BogoColors.GoldSoft,
+                                    unselectedIconColor = BogoColors.TextMuted,
+                                    unselectedTextColor = BogoColors.TextMuted,
+                                ),
+                            )
+                        }
                     }
                 }
             },
@@ -104,7 +111,8 @@ fun App(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
+                    .then(if (hideChromeForDriving) Modifier.statusBarsPadding() else Modifier),
             ) {
                 when (uiState.activeTab) {
                     BogoTab.ROUTES -> RoutePlannerScreen(
@@ -118,6 +126,10 @@ fun App(
                         activeRoute = uiState.activeRoute,
                         comparisonRoute = uiState.comparisonRoute,
                         mapLayers = uiState.mapLayers,
+                        isNavigating = uiState.isNavigating,
+                        activeNavigationStepIndex = uiState.activeNavigationStepIndex,
+                        savedPlaces = uiState.savedPlaces,
+                        activeIncidents = uiState.activeIncidents,
                         onOriginChange = { viewModel.onEvent(BogoRutaEvent.SelectOrigin(it)) },
                         onDestinationChange = { viewModel.onEvent(BogoRutaEvent.SelectDestination(it)) },
                         onSwapEndpoints = { viewModel.onEvent(BogoRutaEvent.SwapEndpoints) },
@@ -125,6 +137,29 @@ fun App(
                         onScenarioChange = { viewModel.onEvent(BogoRutaEvent.SelectScenario(it)) },
                         onMapLayersChange = { viewModel.onEvent(BogoRutaEvent.UpdateMapLayers(it)) },
                         onOpenEngineLab = { viewModel.onEvent(BogoRutaEvent.SelectTab(BogoTab.ENGINE)) },
+                        onStartNavigation = { viewModel.onEvent(BogoRutaEvent.StartNavigation) },
+                        onNextNavigationStep = { viewModel.onEvent(BogoRutaEvent.NextNavigationStep) },
+                        onPreviousNavigationStep = { viewModel.onEvent(BogoRutaEvent.PreviousNavigationStep) },
+                        onStopNavigation = { viewModel.onEvent(BogoRutaEvent.StopNavigation) },
+                        onReportIncident = { nid, type -> viewModel.onEvent(BogoRutaEvent.ReportIncident(nid, type)) },
+                        onDismissIncident = { viewModel.onEvent(BogoRutaEvent.DismissIncident(it)) },
+                    )
+
+                    BogoTab.FLEET -> FleetCoordinatorScreen(
+                        catalog = uiState.catalog,
+                        depotId = uiState.fleetDepotId,
+                        stops = uiState.deliveryStops,
+                        result = uiState.fleetResult,
+                        scenario = uiState.selectedScenario,
+                        onSelectDepot = { viewModel.onEvent(BogoRutaEvent.SelectFleetDepot(it)) },
+                        onAddVehicle = { name, digit, cap, type ->
+                            viewModel.onEvent(BogoRutaEvent.AddFleetVehicle(name, digit, cap, type))
+                        },
+                        onRemoveVehicle = { viewModel.onEvent(BogoRutaEvent.RemoveFleetVehicle(it)) },
+                        onAddStop = { nid, client, kg ->
+                            viewModel.onEvent(BogoRutaEvent.AddDeliveryStop(nid, client, kg))
+                        },
+                        onRemoveStop = { viewModel.onEvent(BogoRutaEvent.RemoveDeliveryStop(it)) },
                     )
 
                     BogoTab.DATA -> OpenDataExplorerScreen(

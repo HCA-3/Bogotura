@@ -24,12 +24,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,10 +52,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bogoruta.core.security.InputSanitizer
 import com.example.bogoruta.core.util.FormatUtils
+import com.example.bogoruta.domain.model.CitizenIncident
+import com.example.bogoruta.domain.model.IncidentType
 import com.example.bogoruta.domain.model.RoadNode
 import com.example.bogoruta.domain.model.RouteResult
 import com.example.bogoruta.domain.model.RouteStep
 import com.example.bogoruta.domain.model.RoutingProfile
+import com.example.bogoruta.domain.model.SavedPlace
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.model.VehicleProfile
 import com.example.bogoruta.domain.usecase.BogotaCatalogSnapshot
@@ -88,6 +94,10 @@ fun RoutePlannerScreen(
     activeRoute: RouteResult?,
     comparisonRoute: RouteResult?,
     mapLayers: MapLayerVisibility,
+    isNavigating: Boolean,
+    activeNavigationStepIndex: Int,
+    savedPlaces: List<SavedPlace>,
+    activeIncidents: List<CitizenIncident>,
     onOriginChange: (String) -> Unit,
     onDestinationChange: (String) -> Unit,
     onSwapEndpoints: () -> Unit,
@@ -95,13 +105,206 @@ fun RoutePlannerScreen(
     onScenarioChange: (TimeScenario) -> Unit,
     onMapLayersChange: (MapLayerVisibility) -> Unit,
     onOpenEngineLab: () -> Unit,
+    onStartNavigation: () -> Unit,
+    onNextNavigationStep: () -> Unit,
+    onPreviousNavigationStep: () -> Unit,
+    onStopNavigation: () -> Unit,
+    onReportIncident: (nodeId: String, type: IncidentType) -> Unit,
+    onDismissIncident: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pickerMode by remember { mutableStateOf<String?>(null) } // "origin" | "destination" | null
     var showTurnByTurn by remember { mutableStateOf(true) }
+    var showIncidentDialog by remember { mutableStateOf(false) }
 
     val originNode = catalog.nodesById[originId]
     val destNode = catalog.nodesById[destinationId]
+
+    // MODO CONDUCCIÓN ACTIVA (Glanceability < 1.5s + Zona del Pulgar)
+    if (isNavigating && activeRoute != null && activeRoute.steps.isNotEmpty()) {
+        val currentStep = activeRoute.steps[activeNavigationStepIndex.coerceIn(0, activeRoute.steps.lastIndex)]
+        val remainingSteps = activeRoute.steps.drop(activeNavigationStepIndex.coerceIn(0, activeRoute.steps.lastIndex))
+        val remMin = (remainingSteps.sumOf { it.durationSeconds } / 60.0).roundToInt().coerceAtLeast(1)
+        val remKm = remainingSteps.sumOf { it.distanceMeters } / 1000.0
+
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(BogoColors.Navy)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // Banner superior de maniobra de alto contraste (Glanceability)
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = BogoColors.SafeEmerald),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "PASO ${activeNavigationStepIndex + 1} DE ${activeRoute.steps.size} · ${FormatUtils.dec1(currentStep.distanceMeters / 1000.0)} km",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.90f),
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = currentStep.instruction,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White,
+                            fontSize = 19.sp,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    // Escudo de velocidad límite / Cámara Salvavidas
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White,
+                        border = androidx.compose.foundation.BorderStroke(
+                            3.dp,
+                            if (currentStep.cameraCount > 0) BogoColors.AlertCrimson else BogoColors.Navy,
+                        ),
+                        modifier = Modifier.size(58.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "${currentStep.speedLimitKmh}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BogoColors.Navy,
+                                fontWeight = FontWeight.Black,
+                            )
+                            Text(
+                                text = "km/h",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (currentStep.cameraCount > 0) BogoColors.AlertCrimson else BogoColors.TextMuted,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Mapa principal dominante
+            BogotaVectorMap(
+                catalog = catalog,
+                activeRoute = activeRoute,
+                comparisonRoute = comparisonRoute,
+                originId = originId,
+                destinationId = destinationId,
+                layers = mapLayers,
+                onLayersChange = onMapLayersChange,
+                onNodeTapped = {},
+                activeIncidents = activeIncidents,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            )
+
+            // Panel inferior en Zona del Pulgar (botones >= 48dp)
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(
+                                text = "$remMin min restantes · ${FormatUtils.dec1(remKm)} km",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BogoColors.Navy,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                            Text(
+                                text = "Destino: ${destNode?.shortName ?: destinationId} · Seguridad ${activeRoute.safetyScore}/100",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BogoColors.TextSecondary,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = BogoColors.WarningAmberSoft,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .clickable { showIncidentDialog = true },
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "+ Reportar",
+                                    color = BogoColors.WarningAmber,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onPreviousNavigationStep,
+                            enabled = activeNavigationStepIndex > 0,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                        ) {
+                            Text("◀ Ant.")
+                        }
+                        Button(
+                            onClick = onNextNavigationStep,
+                            enabled = activeNavigationStepIndex < activeRoute.steps.lastIndex,
+                            colors = ButtonDefaults.buttonColors(containerColor = BogoColors.Navy),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                        ) {
+                            Text("Sig. ▶", color = BogoColors.Gold)
+                        }
+                        Button(
+                            onClick = onStopNavigation,
+                            colors = ButtonDefaults.buttonColors(containerColor = BogoColors.AlertCrimson),
+                            modifier = Modifier
+                                .weight(1.1f)
+                                .height(48.dp),
+                        ) {
+                            Text("Finalizar", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showIncidentDialog) {
+            ReportIncidentDialog(
+                defaultNodeId = currentStep.toNode.id,
+                nodes = catalog.nodes,
+                onDismiss = { showIncidentDialog = false },
+                onConfirm = { nid, type ->
+                    onReportIncident(nid, type)
+                    showIncidentDialog = false
+                },
+            )
+        }
+        return
+    }
 
     LazyColumn(
         modifier = modifier
@@ -158,7 +361,38 @@ fun RoutePlannerScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
+
+                    // Favoritos de un toque (REQ-UX-02)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        for (fav in savedPlaces) {
+                            val isDest = destinationId == fav.nodeId
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (isDest) BogoColors.GoldSoft else BogoColors.SurfaceBg,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isDest) BogoColors.GoldDark else BogoColors.BorderLight,
+                                ),
+                                modifier = Modifier.clickable { onDestinationChange(fav.nodeId) },
+                            ) {
+                                Text(
+                                    text = "★ ${fav.label}",
+                                    color = BogoColors.Navy,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
 
                     // Accesos rápidos a corredores críticos de Bogotá (Tesis)
                     Row(
@@ -239,7 +473,7 @@ fun RoutePlannerScreen(
             }
         }
 
-        // 3. Mapa Vectorial Interactivo de Bogotá D.C.
+        // 3. Mapa Vectorial Interactivo de Bogotá D.C. (Map-First)
         item {
             BogotaVectorMap(
                 catalog = catalog,
@@ -250,8 +484,78 @@ fun RoutePlannerScreen(
                 layers = mapLayers,
                 onLayersChange = onMapLayersChange,
                 onNodeTapped = { /* El mapa ya muestra el detalle del nodo tocado */ },
-                modifier = Modifier.height(290.dp),
+                activeIncidents = activeIncidents,
+                modifier = Modifier.height(330.dp),
             )
+        }
+
+        // 3b. Botón principal de Acción en Zona del Pulgar + Reporte Ciudadano (48dp)
+        if (activeRoute != null && activeRoute.steps.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = onStartNavigation,
+                        colors = ButtonDefaults.buttonColors(containerColor = BogoColors.SafeEmerald),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1.5f)
+                            .height(50.dp),
+                    ) {
+                        Text(
+                            text = "▶  INICIAR NAVEGACIÓN (${activeRoute.totalDurationMin.roundToInt()} min)",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { showIncidentDialog = true },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(0.9f)
+                            .height(50.dp),
+                    ) {
+                        Text(
+                            text = "⚠ Reportar",
+                            color = BogoColors.WarningAmber,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3c. Reportes ciudadanos activos con recálculo dinámico BSRE
+        if (activeIncidents.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    activeIncidents.forEach { inc ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = BogoColors.AlertCrimsonSoft,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, BogoColors.AlertCrimson),
+                            modifier = Modifier.clickable { onDismissIncident(inc.id) },
+                        ) {
+                            Text(
+                                text = "⚠ ${inc.type.shortLabel} en ${inc.nodeName}  ✕",
+                                color = BogoColors.AlertCrimson,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // 4. Selector de Perfil Multicriterio BSRE
@@ -406,6 +710,87 @@ fun RoutePlannerScreen(
             },
         )
     }
+
+    if (showIncidentDialog) {
+        val midNodeId = activeRoute?.nodes?.getOrNull(activeRoute.nodes.size / 2)?.id ?: destinationId
+        ReportIncidentDialog(
+            defaultNodeId = midNodeId,
+            nodes = catalog.nodes,
+            onDismiss = { showIncidentDialog = false },
+            onConfirm = { nid, type ->
+                onReportIncident(nid, type)
+                showIncidentDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun ReportIncidentDialog(
+    defaultNodeId: String,
+    nodes: List<RoadNode>,
+    onDismiss: () -> Unit,
+    onConfirm: (String, IncidentType) -> Unit,
+) {
+    var selectedType by remember { mutableStateOf(IncidentType.POTHOLE) }
+    var selectedNodeId by remember { mutableStateOf(defaultNodeId) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Reportar Incidente en Bogotá") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tipo de alerta (recalcula ruta BSRE en vivo):", style = MaterialTheme.typography.labelMedium)
+                IncidentType.entries.forEach { t ->
+                    val active = t == selectedType
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (active) BogoColors.AlertCrimsonSoft else BogoColors.SurfaceBg,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selectedType = t },
+                    ) {
+                        Text(
+                            text = t.label,
+                            color = if (active) BogoColors.AlertCrimson else BogoColors.TextPrimary,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                Text("Punto / Corredor afectado:", style = MaterialTheme.typography.labelMedium)
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 150.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(nodes, key = { it.id }) { node ->
+                        val active = node.id == selectedNodeId
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (active) BogoColors.GoldSoft else BogoColors.SurfaceBg)
+                                .clickable { selectedNodeId = node.id }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(node.shortName, style = MaterialTheme.typography.labelMedium, color = BogoColors.Navy)
+                            Text(node.locality, style = MaterialTheme.typography.labelSmall, color = BogoColors.TextSecondary)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selectedNodeId, selectedType) }) {
+                Text("Publicar Alerta", color = BogoColors.AlertCrimson, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        },
+    )
 }
 
 @Composable

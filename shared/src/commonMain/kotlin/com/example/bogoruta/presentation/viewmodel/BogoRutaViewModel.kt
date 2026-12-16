@@ -2,10 +2,14 @@ package com.example.bogoruta.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import com.example.bogoruta.core.security.InputSanitizer
+import com.example.bogoruta.domain.model.CitizenIncident
+import com.example.bogoruta.domain.model.DeliveryStop
+import com.example.bogoruta.domain.model.FleetVehicle
 import com.example.bogoruta.domain.model.TimeScenario
 import com.example.bogoruta.domain.usecase.CalculateSmartRouteUseCase
 import com.example.bogoruta.domain.usecase.EvaluatePicoYPlacaUseCase
 import com.example.bogoruta.domain.usecase.GetMobilityCatalogUseCase
+import com.example.bogoruta.domain.usecase.OptimizeFleetUseCase
 import com.example.bogoruta.domain.usecase.RunCorridorBenchmarkUseCase
 import com.example.bogoruta.domain.usecase.RunSecurityAuditUseCase
 import com.example.bogoruta.presentation.state.BogoRutaEvent
@@ -18,7 +22,7 @@ import kotlinx.coroutines.flow.update
 
 /**
  * ViewModel multiplataforma (MVVM + Unidirectional Data Flow) para BogoRuta.
- * Aplica validación defensiva sobre todos los eventos entrantes y ejecuta la auditoría de seguridad.
+ * Gestiona ruteo BSRE, Modo Conducción Activa, reportes ciudadanos y flotas CVRP.
  */
 class BogoRutaViewModel(
     private val calculateSmartRoute: CalculateSmartRouteUseCase,
@@ -26,10 +30,12 @@ class BogoRutaViewModel(
     private val runCorridorBenchmark: RunCorridorBenchmarkUseCase,
     getMobilityCatalog: GetMobilityCatalogUseCase,
     runSecurityAudit: RunSecurityAuditUseCase,
+    private val optimizeFleet: OptimizeFleetUseCase,
 ) : ViewModel() {
 
     private val catalogSnapshot = getMobilityCatalog()
     private val auditReport = runSecurityAudit()
+    private var idSequence = 100
 
     private val _uiState = MutableStateFlow(
         recalculate(
@@ -38,6 +44,7 @@ class BogoRutaViewModel(
                 securityAudit = auditReport,
             ),
             recomputeBenchmarks = true,
+            recomputeFleet = true,
         )
     )
     val uiState: StateFlow<BogoRutaUiState> = _uiState.asStateFlow()
@@ -58,19 +65,37 @@ class BogoRutaViewModel(
 
             is BogoRutaEvent.SelectOrigin -> {
                 if (!isKnownNode(event.nodeId)) return
-                _uiState.update { recalculate(it.copy(originId = event.nodeId), recomputeBenchmarks = false) }
+                _uiState.update {
+                    recalculate(
+                        it.copy(originId = event.nodeId, isNavigating = false, activeNavigationStepIndex = 0),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = false,
+                    )
+                }
             }
 
             is BogoRutaEvent.SelectDestination -> {
                 if (!isKnownNode(event.nodeId)) return
-                _uiState.update { recalculate(it.copy(destinationId = event.nodeId), recomputeBenchmarks = false) }
+                _uiState.update {
+                    recalculate(
+                        it.copy(destinationId = event.nodeId, isNavigating = false, activeNavigationStepIndex = 0),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = false,
+                    )
+                }
             }
 
             BogoRutaEvent.SwapEndpoints -> {
                 _uiState.update {
                     recalculate(
-                        it.copy(originId = it.destinationId, destinationId = it.originId),
+                        it.copy(
+                            originId = it.destinationId,
+                            destinationId = it.originId,
+                            isNavigating = false,
+                            activeNavigationStepIndex = 0,
+                        ),
                         recomputeBenchmarks = false,
+                        recomputeFleet = false,
                     )
                 }
             }
@@ -82,8 +107,10 @@ class BogoRutaViewModel(
                             selectedProfile = event.profile,
                             useCustomWeights = false,
                             customWeights = event.profile.weights,
+                            activeNavigationStepIndex = 0,
                         ),
                         recomputeBenchmarks = false,
+                        recomputeFleet = true,
                     )
                 }
             }
@@ -98,6 +125,7 @@ class BogoRutaViewModel(
                     recalculate(
                         state.copy(selectedScenario = event.scenario, mapLayers = updatedLayers),
                         recomputeBenchmarks = true,
+                        recomputeFleet = true,
                     )
                 }
             }
@@ -107,13 +135,13 @@ class BogoRutaViewModel(
                     plateLastDigit = InputSanitizer.sanitizePlateDigit(event.vehicle.plateLastDigit),
                 )
                 _uiState.update {
-                    recalculate(it.copy(vehicle = safeVehicle), recomputeBenchmarks = true)
+                    recalculate(it.copy(vehicle = safeVehicle), recomputeBenchmarks = true, recomputeFleet = false)
                 }
             }
 
             is BogoRutaEvent.ToggleCustomWeights -> {
                 _uiState.update {
-                    recalculate(it.copy(useCustomWeights = event.enabled), recomputeBenchmarks = false)
+                    recalculate(it.copy(useCustomWeights = event.enabled), recomputeBenchmarks = false, recomputeFleet = false)
                 }
             }
 
@@ -123,6 +151,7 @@ class BogoRutaViewModel(
                     recalculate(
                         it.copy(useCustomWeights = true, customWeights = safeWeights),
                         recomputeBenchmarks = false,
+                        recomputeFleet = false,
                     )
                 }
             }
@@ -132,6 +161,7 @@ class BogoRutaViewModel(
                     recalculate(
                         it.copy(useCustomWeights = false, customWeights = it.selectedProfile.weights),
                         recomputeBenchmarks = false,
+                        recomputeFleet = false,
                     )
                 }
             }
@@ -148,8 +178,138 @@ class BogoRutaViewModel(
                             originId = event.originId,
                             destinationId = event.destinationId,
                             activeTab = BogoTab.ROUTES,
+                            isNavigating = false,
+                            activeNavigationStepIndex = 0,
                         ),
                         recomputeBenchmarks = false,
+                        recomputeFleet = false,
+                    )
+                }
+            }
+
+            BogoRutaEvent.StartNavigation -> {
+                _uiState.update { state ->
+                    if (state.activeRoute?.steps.orEmpty().isEmpty()) state
+                    else state.copy(isNavigating = true, activeNavigationStepIndex = 0)
+                }
+            }
+
+            BogoRutaEvent.NextNavigationStep -> {
+                _uiState.update { state ->
+                    val maxIdx = (state.activeRoute?.steps?.lastIndex ?: 0).coerceAtLeast(0)
+                    val next = (state.activeNavigationStepIndex + 1).coerceAtMost(maxIdx)
+                    state.copy(activeNavigationStepIndex = next)
+                }
+            }
+
+            BogoRutaEvent.PreviousNavigationStep -> {
+                _uiState.update { state ->
+                    val prev = (state.activeNavigationStepIndex - 1).coerceAtLeast(0)
+                    state.copy(activeNavigationStepIndex = prev)
+                }
+            }
+
+            BogoRutaEvent.StopNavigation -> {
+                _uiState.update { it.copy(isNavigating = false, activeNavigationStepIndex = 0) }
+            }
+
+            is BogoRutaEvent.ReportIncident -> {
+                if (!isKnownNode(event.nodeId)) return
+                val node = catalogSnapshot.nodesById[event.nodeId] ?: return
+                val cleanNote = InputSanitizer.sanitizeSearchQuery(event.note)
+                val newIncident = CitizenIncident(
+                    id = "INC-${++idSequence}",
+                    nodeId = event.nodeId,
+                    nodeName = node.shortName,
+                    type = event.type,
+                    note = cleanNote,
+                )
+                _uiState.update { state ->
+                    val updated = state.activeIncidents + newIncident
+                    recalculate(
+                        state.copy(activeIncidents = updated),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = true,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.DismissIncident -> {
+                _uiState.update { state ->
+                    val updated = state.activeIncidents.filterNot { it.id == event.incidentId }
+                    recalculate(
+                        state.copy(activeIncidents = updated),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = true,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.SelectFleetDepot -> {
+                if (!isKnownNode(event.nodeId)) return
+                _uiState.update {
+                    recalculate(it.copy(fleetDepotId = event.nodeId), recomputeBenchmarks = false, recomputeFleet = true)
+                }
+            }
+
+            is BogoRutaEvent.AddFleetVehicle -> {
+                val safeName = InputSanitizer.sanitizeSearchQuery(event.name).ifBlank { "Vehículo ${++idSequence}" }
+                val safeDigit = InputSanitizer.sanitizePlateDigit(event.plateDigit)
+                val safeCap = event.capacityKg.coerceIn(100, 25_000)
+                val newVeh = FleetVehicle(
+                    id = "VEH-${++idSequence}",
+                    name = safeName,
+                    plateLastDigit = safeDigit,
+                    capacityKg = safeCap,
+                    vehicleType = event.type,
+                )
+                _uiState.update { state ->
+                    recalculate(
+                        state.copy(fleetVehicles = state.fleetVehicles + newVeh),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = true,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.RemoveFleetVehicle -> {
+                _uiState.update { state ->
+                    val updated = state.fleetVehicles.filterNot { it.id == event.vehicleId }
+                    recalculate(
+                        state.copy(fleetVehicles = updated),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = true,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.AddDeliveryStop -> {
+                if (!isKnownNode(event.nodeId)) return
+                val safeClient = InputSanitizer.sanitizeSearchQuery(event.clientName)
+                    .ifBlank { catalogSnapshot.nodesById[event.nodeId]?.shortName ?: "Entrega" }
+                val safeDemand = event.demandKg.coerceIn(10, 15_000)
+                val newStop = DeliveryStop(
+                    id = "ENT-${++idSequence}",
+                    nodeId = event.nodeId,
+                    clientName = safeClient,
+                    demandKg = safeDemand,
+                )
+                _uiState.update { state ->
+                    recalculate(
+                        state.copy(deliveryStops = state.deliveryStops + newStop),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = true,
+                    )
+                }
+            }
+
+            is BogoRutaEvent.RemoveDeliveryStop -> {
+                _uiState.update { state ->
+                    val updated = state.deliveryStops.filterNot { it.id == event.stopId }
+                    recalculate(
+                        state.copy(deliveryStops = updated),
+                        recomputeBenchmarks = false,
+                        recomputeFleet = true,
                     )
                 }
             }
@@ -163,6 +323,7 @@ class BogoRutaViewModel(
     private fun recalculate(
         base: BogoRutaUiState,
         recomputeBenchmarks: Boolean,
+        recomputeFleet: Boolean,
     ): BogoRutaUiState {
         val routeEval = calculateSmartRoute(
             originId = base.originId,
@@ -171,6 +332,7 @@ class BogoRutaViewModel(
             vehicle = base.vehicle,
             scenario = base.selectedScenario,
             customWeights = if (base.useCustomWeights) base.customWeights else null,
+            activeIncidents = base.activeIncidents,
         )
         val pyp = evaluatePicoYPlaca(
             vehicle = base.vehicle,
@@ -181,11 +343,24 @@ class BogoRutaViewModel(
         } else {
             base.benchmarks
         }
+        val updatedFleet = if (recomputeFleet || base.fleetResult == null) {
+            optimizeFleet(
+                depotNodeId = base.fleetDepotId,
+                vehicles = base.fleetVehicles,
+                stops = base.deliveryStops,
+                profile = base.selectedProfile,
+                scenario = base.selectedScenario,
+                activeIncidents = base.activeIncidents,
+            )
+        } else {
+            base.fleetResult
+        }
         return base.copy(
             activeRoute = routeEval.activeRoute,
             comparisonRoute = routeEval.comparisonFastestRoute,
             picoYPlacaStatus = pyp,
             benchmarks = updatedBenchmarks,
+            fleetResult = updatedFleet,
         )
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bogoruta.domain.model.CitizenIncident
 import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.RoadHierarchy
 import com.example.bogoruta.domain.model.RoadNode
@@ -78,6 +79,7 @@ fun BogotaVectorMap(
     layers: MapLayerVisibility,
     onLayersChange: (MapLayerVisibility) -> Unit,
     onNodeTapped: (RoadNode) -> Unit,
+    activeIncidents: List<CitizenIncident> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -305,7 +307,16 @@ fun BogotaVectorMap(
                 )
             }
 
-            // 12. Nodos de Intersección + Pines de Origen y Destino
+            // 12. Reportes ciudadanos activos (crowdsourcing en vivo)
+            for (inc in activeIncidents) {
+                val incNode = nodesById[inc.nodeId] ?: continue
+                val pt = projectGeo(incNode.location, w, h, zoom, panOffset)
+                drawCircle(BogoColors.AlertCrimson.copy(alpha = 0.28f), radius = 18f, center = pt)
+                drawCircle(Color.White, radius = 8f, center = pt)
+                drawCircle(BogoColors.AlertCrimson, radius = 5.5f, center = pt)
+            }
+
+            // 13. Nodos de Intersección + Pines de Origen y Destino
             for (node in nodes) {
                 val pt = projectGeo(node.location, w, h, zoom, panOffset)
                 when (node.id) {
