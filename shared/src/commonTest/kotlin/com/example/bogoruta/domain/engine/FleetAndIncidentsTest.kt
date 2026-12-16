@@ -1,8 +1,11 @@
 package com.example.bogoruta.domain.engine
 
+import com.example.bogoruta.core.platform.PersistedSettings
+import com.example.bogoruta.core.util.ReportExportFormatter
 import com.example.bogoruta.di.AppContainer
 import com.example.bogoruta.domain.model.DeliveryStop
 import com.example.bogoruta.domain.model.FleetVehicle
+import com.example.bogoruta.domain.model.GeoPoint
 import com.example.bogoruta.domain.model.IncidentType
 import com.example.bogoruta.domain.model.RoutingProfile
 import com.example.bogoruta.domain.model.TimeScenario
@@ -99,6 +102,48 @@ class FleetAndIncidentsTest {
         val initialVehicles = vm.uiState.value.fleetVehicles.size
         vm.onEvent(BogoRutaEvent.AddFleetVehicle("Van Extra", 6, 800, 6.5, 35_000, VehicleType.HYBRID_CAR))
         assertEquals(initialVehicles + 1, vm.uiState.value.fleetVehicles.size)
-        assertNotNull(vm.uiState.value.fleetResult)
+        val fleetRes = vm.uiState.value.fleetResult
+        assertNotNull(fleetRes)
+        assertTrue(fleetRes.totalTwoOptSavedKm >= 0.0)
+
+        // Exportación de manifiesto y benchmark
+        val manifest = ReportExportFormatter.formatFleetManifest(fleetRes, TimeScenario.PEAK_MORNING)
+        assertTrue(manifest.contains("MANIFIESTO DE FLOTA BOGORUTA"))
+        assertTrue(manifest.contains("COP"))
+
+        val benchText = ReportExportFormatter.formatCorridorBenchmarkReport(
+            vm.uiState.value.benchmarks,
+            TimeScenario.PEAK_MORNING,
+            vm.uiState.value.vehicle,
+        )
+        assertTrue(benchText.contains("BENCHMARK CORREDORES"))
+
+        // GPS en Bogotá ajusta origen al nodo más cercano (U. Católica)
+        vm.onEvent(BogoRutaEvent.ApplyGpsLocation(GeoPoint(4.6336, -74.0663), "GPS OK"))
+        assertEquals("u_catolica", vm.uiState.value.originId)
+        assertNotNull(vm.uiState.value.userGpsLocation)
+
+        // Persistencia restaurada correctamente
+        vm.onEvent(
+            BogoRutaEvent.ApplyPersistedSettings(
+                PersistedSettings(
+                    plateLastDigit = 9,
+                    vehicleTypeName = VehicleType.ELECTRIC_CAR.name,
+                    hasPicoYPlacaSolidario = true,
+                    avoidTolls = true,
+                    darkTheme = true,
+                    privacyMode = true,
+                    voiceEnabled = false,
+                    mapModeName = MapRenderMode.VECTOR_OFFLINE.name,
+                    profileName = RoutingProfile.SAFE_DRIVING.name,
+                    scenarioName = TimeScenario.NIGHT_SAFE.name,
+                )
+            )
+        )
+        assertEquals(9, vm.uiState.value.vehicle.plateLastDigit)
+        assertEquals(VehicleType.ELECTRIC_CAR, vm.uiState.value.vehicle.vehicleType)
+        assertTrue(vm.uiState.value.darkTheme)
+        assertTrue(vm.uiState.value.privacyMode)
+        assertFalse(vm.uiState.value.voiceGuidanceEnabled)
     }
 }
